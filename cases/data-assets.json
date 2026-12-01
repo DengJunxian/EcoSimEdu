@@ -452,8 +452,8 @@
       "grain": "每门课三项目标",
       "method": "项目编写的目标、任务与迁移映射",
       "verify": "python -m scripts.check_learning_packages",
-      "bytes": 15948,
-      "sha256": "9c4171ae715ae5c428c9b5e79c739b11f19b22a2e41065c4ee3595bc8788216b",
+      "bytes": 16029,
+      "sha256": "7bf1ad07ac8da5ac49872dd473c5784cf5224d5519a1776771308e04fc22a17b",
       "distribution": "included_in_local_teaching_package",
       "license_status": "project_public_license_unconfirmed"
     },
@@ -475,8 +475,8 @@
       "grain": "九门迁移课程各一份学习引导",
       "method": "依据发布案例的角色、制度和观察证据编写",
       "verify": "python -m pytest -q tests/e2e/test_migrated_lesson_flow.py",
-      "bytes": 5016,
-      "sha256": "e5918506db461c8b8b0169f51a005164d7878b5e535a285d0359c20f92153f11",
+      "bytes": 5094,
+      "sha256": "ffd57791540882a7a38130928ec1005310ca29aa06959179cbe85e8ac7473cad",
       "distribution": "included_in_local_teaching_package",
       "license_status": "project_public_license_unconfirmed"
     },
@@ -524,8 +524,8 @@
       "grain": "每门发布课一份领域契约",
       "method": "从案例身份、来源登记、学习包和显式指标定义生成",
       "verify": "python -m scripts.generate_case_packages --check",
-      "bytes": 76753,
-      "sha256": "ec0d67b449b1151f6582b0222fd1178182dcf27937c2ea8ab461fa28079e2ffc",
+      "bytes": 76900,
+      "sha256": "99e7c0c651e0dabd1d6eb8d25ca9418e0dcbb12438a5b7334da85a0d2caa35d7",
       "distribution": "included_in_local_teaching_package",
       "license_status": "project_public_license_unconfirmed"
     },
@@ -713,15 +713,15 @@
     {
       "path": "cases/schelling_segregation/learning-v3.json",
       "kind": "authored_model_exercise",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "cases": [
         "schelling_segregation"
       ],
       "grain": "每课一份可执行学习包",
       "method": "项目编写的练习、参考解、暴露作用域、复习与活动。真实运行由独立数据契约提供。",
       "verify": "python -m scripts.check_learning_packages",
-      "bytes": 29495,
-      "sha256": "c87be91cb055ace0a11d1e46a651095bad5b9a78e0b8e2353df603f883c3262b",
+      "bytes": 29727,
+      "sha256": "c85753656f4c12c76ed9d58a3a5ea9df741ecce36a1564a46cfb2303077c1421",
       "distribution": "included_in_local_teaching_package",
       "license_status": "project_public_license_unconfirmed"
     },
@@ -848,15 +848,15 @@
     {
       "path": "cases/public_goods/learning-v3.json",
       "kind": "authored_model_exercise",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "cases": [
         "public_goods"
       ],
       "grain": "每课一份可执行学习包",
       "method": "项目编写的练习、参考解、暴露作用域、复习与活动。真实运行由独立数据契约提供。",
       "verify": "python -m scripts.check_learning_packages",
-      "bytes": 19637,
-      "sha256": "f111cbd11d3b0f09183ddc9be986eea4abca475c2cf367c8db310aaa4ba7046c",
+      "bytes": 19654,
+      "sha256": "64c90e0986595e2519373ebff017a42b4429414250eda6cd90aae5111932281f",
       "distribution": "included_in_local_teaching_package",
       "license_status": "project_public_license_unconfirmed"
     },
@@ -938,15 +938,15 @@
     {
       "path": "cases/lemons_market/learning-v3.json",
       "kind": "authored_model_exercise",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "cases": [
         "lemons_market"
       ],
       "grain": "每课一份可执行学习包",
       "method": "项目编写的练习、参考解、暴露作用域、复习与活动。真实运行由独立数据契约提供。",
       "verify": "python -m scripts.check_learning_packages",
-      "bytes": 15526,
-      "sha256": "d0b18c1d02349cb78f452bb88111baaa558b63085a8672b11494fdd677125a18",
+      "bytes": 15622,
+      "sha256": "cafdad6dd2db3718377ac5124f4e3302d34bb6f24af5306393e9f78380ee45af",
       "distribution": "included_in_local_teaching_package",
       "license_status": "project_public_license_unconfirmed"
     },
@@ -1073,15 +1073,15 @@
     {
       "path": "cases/carbon_market/learning-v3.json",
       "kind": "authored_model_exercise",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "cases": [
         "carbon_market"
       ],
       "grain": "每课一份可执行学习包",
       "method": "项目编写的练习、参考解、暴露作用域、复习与活动。真实运行由独立数据契约提供。",
       "verify": "python -m scripts.check_learning_packages",
-      "bytes": 15915,
-      "sha256": "00f1e6df27b5eb939f49ccb964e17f14ed0f634669cec15744df0592e0e965ea",
+      "bytes": 15998,
+      "sha256": "941de8907796df19f0b1186c06fe8f7cff9429057e6f9c641c12a95732d2d88b",
       "distribution": "included_in_local_teaching_package",
       "license_status": "project_public_license_unconfirmed"
     },
@@ -1118,15 +1118,15 @@
     {
       "path": "cases/flash_crash/learning-v3.json",
       "kind": "authored_model_exercise",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "cases": [
         "flash_crash"
       ],
       "grain": "每课一份可执行学习包",
       "method": "项目编写的练习、参考解、暴露作用域、复习与活动。真实运行由独立数据契约提供。",
       "verify": "python -m scripts.check_learning_packages",
-      "bytes": 15840,
-      "sha256": "df8553850e65d963f056e4cd0b0948f9640182d286ece4ef18786d1f088395ac",
+      "bytes": 16156,
+      "sha256": "4baaff3bb39a5eb055b8aea5d3ca6e44f4126774cb2eb0d3aa375fb61f4a0863",
       "distribution": "included_in_local_teaching_package",
       "license_status": "project_public_license_unconfirmed"
     },
