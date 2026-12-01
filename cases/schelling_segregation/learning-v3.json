@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "case_id": "schelling_segregation",
-  "content_version": "1.0.0",
+  "content_version": "1.0.1",
   "case_version": "1.0.0",
   "source_ids": [
     "S04",
@@ -90,14 +90,14 @@
     },
     {
       "id": "sch-independent",
-      "version": 1,
-      "variant_id": "sch-independent",
+      "version": 2,
+      "variant_id": "sch-independent-v2",
       "family_id": "schelling_segregation.1",
       "outcome_ids": [
         "schelling_segregation.1"
       ],
       "kind": "numeric",
-      "prompt": "中央住户 A 周围有 2 个 A、3 个 B、3 个空位。一名 B 搬走，中央不移动。填搬离前与搬离后的同类邻居百分数。",
+      "prompt": "中央住户 A 周围有 2 个 A、3 个 B、3 个空位。之后一名 B 搬出中央住户的邻域，中央住户不移动，其他邻居不变。中央住户只在同类邻居比例至少为 50% 时满意。填搬离前与搬离后的同类邻居百分数。",
       "context": {
         "kind": "authored_model_exercise"
       },
@@ -126,7 +126,7 @@
       },
       "feedback": {
         "hint": "分子不变，只重新计数已占邻居。",
-        "explanation": "搬离前 2／5＝40%，搬离后 2／4＝50%，恰好达到 50% 阈值。",
+        "explanation": "空位不计入分母。搬离前 2／5＝40%；一名 B 搬出该邻域后，A 仍为 2 人、已占邻居变为 4 人，比例为 2／4＝50%，正好达到至少 50% 的满意阈值。",
         "misconception_code": "empty_as_neighbor"
       }
     },

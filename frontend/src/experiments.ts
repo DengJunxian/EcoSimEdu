@@ -117,6 +117,18 @@ export async function experimentCard(lesson: Lesson, plan: ExperimentPlan, sampl
     limits: experimentLimits, pairs };
 }
 
+function legacyBeerCard(card: Awaited<ReturnType<typeof experimentCard>>) {
+  function legacyReference<T extends { envelope: Awaited<ReturnType<typeof browserEnvelope>> }>(reference: T): T {
+    const metrics = reference.envelope.metrics.map(metric => metric.id === "factory_variance_ratio"
+      ? { ...metric, definition: "工厂订单方差与终端需求方差之比。" } : metric);
+    return { ...reference, envelope: { ...reference.envelope, metrics } };
+  }
+  return { ...card, metric: { ...card.metric, label: "工厂订单方差 ÷ 终端需求方差" },
+    pairs: card.pairs.map(pair => ({ ...pair,
+      baseline: legacyReference(pair.baseline), comparison: legacyReference(pair.comparison),
+    })) };
+}
+
 export async function reopenExperiment(lesson: Lesson, course: CourseRef, saved: unknown) {
   if (!saved || typeof saved !== "object" || !("kind" in saved) || saved.kind !== kind ||
       !("plan" in saved) || !saved.plan || typeof saved.plan !== "object") {
@@ -138,7 +150,9 @@ export async function reopenExperiment(lesson: Lesson, course: CourseRef, saved:
   const samples = await runSamples(lesson, input);
   if (!samples.every(comparable)) throw new Error("其中一组运行无法重现。请保留原实验卡。");
   const serialized = print(saved);
-  if (print(await experimentCard(lesson, input, samples)) !== serialized &&
+  const current = await experimentCard(lesson, input, samples);
+  if (print(current) !== serialized &&
+      (course.caseId !== "beer_game" || print(legacyBeerCard(current)) !== serialized) &&
       (course.caseId !== "double_auction" || !samples.some(sample => withLegacyDemandDeltas(sample.branch) !== sample.branch) ||
        print(await experimentCard(lesson, input, samples, true)) !== serialized)) {
     throw new Error("实验卡与本机重算的原运行、证据或差值不一致。");

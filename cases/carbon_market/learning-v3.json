@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "case_id": "carbon_market",
-  "content_version": "1.0.0",
+  "content_version": "1.0.1",
   "case_version": "1.0.0",
   "source_ids": [
     "S14",
@@ -48,14 +48,14 @@
   "items": [
     {
       "id": "carbon-bridge",
-      "version": 1,
-      "variant_id": "carbon-bridge",
+      "version": 2,
+      "variant_id": "carbon-bridge-v2",
       "family_id": "carbon_market.1",
       "outcome_ids": [
         "carbon_market.1"
       ],
       "kind": "numeric",
-      "prompt": "成本函数为 0.5×2×a²。第一吨的边际成本是多少？",
+      "prompt": "成本函数为 C(a)=0.5×2×a²。减排量从 0 吨增至 1 吨时，总成本增加多少？",
       "context": {
         "kind": "authored_model_exercise"
       },
@@ -64,7 +64,7 @@
         "fields": [
           {
             "id": "n1",
-            "label": "第一吨边际成本",
+            "label": "总成本增加",
             "unit": "代币"
           }
         ]
@@ -78,7 +78,7 @@
       },
       "feedback": {
         "hint": "把题中给出的数量、规则和单位写成一步算式。",
-        "explanation": "从 a=0 到 a=1，总成本由 0 到 1。",
+        "explanation": "C(1)−C(0)=0.5×2×1²−0＝1 代币。这道题问的是从 0 到 1 吨的离散成本增量。",
         "misconception_code": "allocation_is_cap"
       }
     },
@@ -585,6 +585,6 @@
     }
   ],
   "required_comparisons": [
-    "uniform"
+    "tighten"
   ]
 }

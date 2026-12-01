@@ -115,6 +115,27 @@ def migrated_path(page, base, case_id, audit=None, on_event=None, on_comparison=
     scenario = paired["comparisonId"].rsplit("|", 1)[1]
     comparison = simulate(case, scenario, case["seed"], action)
     alternate = next(event for event in comparison["events"] if event["event_type"] == kind)
+    if case_id == "public_goods":
+        assert scenario == "low_cost" and paired["runId"].endswith("|baseline")
+        additional = page.get_by_role("region", name="施罚单位成本对照")
+        hit(additional, "运行单位成本对照")
+        high_cost = simulate(case, "high_cost", case["seed"], action)
+        for metric, label in [("total_contributions", "累计贡献"), ("sanction_cost", "累计惩罚损耗"),
+                              ("net_income", "累计群体净收益")]:
+            cells = additional.get_by_role("row").filter(has_text=label).get_by_role("cell")
+            expect(cells).to_have_count(2)
+            values = [float(text.replace(",", "")) for text in cells.all_text_contents()]
+            assert values == pytest.approx([comparison["metrics"][metric], high_cost["metrics"][metric]])
+        assert checkpoint(page, case_id) == paired
+    if case_id == "commons_governance":
+        summary = page.get_by_role("region", name="公地治理两项结果结论卡")
+        for metric, label in [("stock", "资源存量"), ("income", "累计群体净收益")]:
+            cells = summary.get_by_role("row").filter(has_text=label).get_by_role("cell")
+            expect(cells).to_have_count(2)
+            values = [float(text.split()[0]) for text in cells.all_text_contents()]
+            assert values == pytest.approx([baseline["metrics"][metric], comparison["metrics"][metric]], abs=0.00005)
+    if case_id == "beer_game":
+        expect(page.get_by_role("region", name="反事实对照结果")).to_contain_text("工厂实际投产量方差")
     if on_comparison:
         on_comparison(page, paired, anchor, alternate)
         return

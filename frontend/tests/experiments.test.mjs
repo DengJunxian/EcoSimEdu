@@ -131,6 +131,24 @@ test("multi-seed reruns match the same digests and reject altered cards, includi
   }
 });
 
+test("beer experiment cards accept the previous metric wording while checking the original result", async () => {
+  const lesson = lessons.find(entry => entry.id === "beer_game");
+  const plan = planFor(lesson, false);
+  const samples = await runSamples(lesson, plan);
+  const legacy = {
+    ...lesson,
+    metrics: lesson.metrics.map(metric => metric.id === "factory_variance_ratio"
+      ? { ...metric, label: "工厂订单方差 ÷ 终端需求方差" } : metric),
+    casePackage: { ...lesson.casePackage, metrics: lesson.casePackage.metrics.map(metric => metric.id === "factory_variance_ratio"
+      ? { ...metric, definition: "工厂订单方差与终端需求方差之比。" } : metric) },
+  };
+  const legacyCard = JSON.parse(JSON.stringify(await experimentCard(legacy, plan, samples)));
+  const restored = await reopenExperiment(lesson, plan.course, legacyCard);
+  assert.deepEqual(restored.samples, samples);
+  legacyCard.pairs[0].right += 1;
+  await assert.rejects(reopenExperiment(lesson, plan.course, legacyCard));
+});
+
 test("auction no-overlap pairs preserve zero quantity, absent price and actual round sources", async () => {
   const lesson = auctionLesson(true);
   const plan = { ...planFor(lesson), course: { caseId: "double_auction", market: "no-overlap" } };

@@ -408,14 +408,14 @@
       },
       {
         "id": "flash_crash.3",
-        "version": 1,
+        "version": 2,
         "concept_ids": [
           "C16"
         ],
-        "performance": "在相同卖出计划下对齐深度与暂停规则",
+        "performance": "在相同卖出计划下识别库存触发撤单对买方深度的影响",
         "evidence_requirement": "首次无该题提示且达到该任务的规则判据",
         "phase": "compare",
-        "task": "指出暂停之后仍有未执行计划",
+        "task": "保持同一开局和库存阈值，只切换库存触发撤单，按相同时点比较买方深度",
         "transfer": "辨认跨场所反事实条件"
       }
     ],

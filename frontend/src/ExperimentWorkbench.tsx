@@ -67,6 +67,24 @@ function PairDetails({ lesson, treatment, pair }: { lesson: Lesson; treatment: R
     </select></label>}
     {bounds ? <p className="small">两图共用纵轴 {displayNumber(bounds.min)} 至 {displayNumber(bounds.max)} {metric.unit}。</p> :
       <StatusNotice>两组在所选时点均无数值可绘制。</StatusNotice>}
+    {lesson.casePackage?.caseId === "commons_governance" && <EvidenceCard label="公地治理两项结果结论卡">
+      <h3>治理取舍：同时看存量与累计群体净收益</h3>
+      <p>你按什么目标判断限额是否值得？请引用两项结果说明。</p>
+      <div className="study-table">
+        <table>
+          <caption>种子 {pair.seed} 的期末结果</caption>
+          <thead><tr><th scope="col">指标</th><th scope="col">{treatment.baseline}</th><th scope="col">{treatment.comparison}</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">资源存量（单位）</th>
+              <td>{withUnit(pair.baseline.frames.at(-1)?.metrics.stock ?? null, "单位")}</td>
+              <td>{withUnit(pair.branch.frames.at(-1)?.metrics.stock ?? null, "单位")}</td></tr>
+            <tr><th scope="row">累计群体净收益（代币）</th>
+              <td>{withUnit(pair.baseline.frames.at(-1)?.metrics.income ?? null, "代币")}</td>
+              <td>{withUnit(pair.branch.frames.at(-1)?.metrics.income ?? null, "代币")}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </EvidenceCard>}
     <div className="comparison-grid">
       {sides.map(item => <section key={item.name}>
         <h3>{item.name}</h3><p>{item.amount}</p>

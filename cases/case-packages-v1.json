@@ -194,7 +194,7 @@
     "caseId": "schelling_segregation",
     "caseVersion": "1.0.0",
     "browserContentVersion": "browser-classroom/1",
-    "learningContentVersion": "1.0.0",
+    "learningContentVersion": "1.0.1",
     "title": "居住隔离",
     "identity": "theoretical_model",
     "identityLabel": "理论模型",
@@ -790,7 +790,7 @@
     "caseId": "public_goods",
     "caseVersion": "1.0.0",
     "browserContentVersion": "browser-classroom/1",
-    "learningContentVersion": "1.0.0",
+    "learningContentVersion": "1.0.1",
     "title": "公共品博弈",
     "identity": "academic_experiment",
     "identityLabel": "学术实验",
@@ -1063,7 +1063,7 @@
     "caseId": "lemons_market",
     "caseVersion": "1.0.0",
     "browserContentVersion": "browser-classroom/1",
-    "learningContentVersion": "1.0.0",
+    "learningContentVersion": "1.0.1",
     "title": "柠檬市场",
     "identity": "theoretical_model",
     "identityLabel": "经典理论模型",
@@ -1531,7 +1531,7 @@
         "id": "factory_variance_ratio",
         "label": "工厂投产与终端需求方差比",
         "unit": "倍",
-        "definition": "工厂订单方差与终端需求方差之比。",
+        "definition": "工厂实际投产量总体方差与同期终端需求总体方差之比。工厂投产量受产能上限约束。",
         "undefinedReason": "终端需求方差为零或该时点尚无可比较方差。"
       }
     ],
@@ -1555,7 +1555,7 @@
     "caseId": "carbon_market",
     "caseVersion": "1.0.0",
     "browserContentVersion": "browser-classroom/1",
-    "learningContentVersion": "1.0.0",
+    "learningContentVersion": "1.0.1",
     "title": "碳配额市场",
     "identity": "institutional_case",
     "identityLabel": "制度案例",
@@ -1731,7 +1731,7 @@
     "caseId": "flash_crash",
     "caseVersion": "1.0.0",
     "browserContentVersion": "browser-classroom/1",
-    "learningContentVersion": "1.0.0",
+    "learningContentVersion": "1.0.1",
     "title": "闪电崩盘",
     "identity": "historical_event",
     "identityLabel": "历史事件",
@@ -1810,14 +1810,14 @@
       },
       {
         "id": "flash_crash.3",
-        "version": 1,
+        "version": 2,
         "concept_ids": [
           "C16"
         ],
-        "performance": "在相同卖出计划下对齐深度与暂停规则",
+        "performance": "在相同卖出计划下识别库存触发撤单对买方深度的影响",
         "evidence_requirement": "首次无该题提示且达到该任务的规则判据",
         "phase": "compare",
-        "task": "指出暂停之后仍有未执行计划",
+        "task": "保持同一开局和库存阈值，只切换库存触发撤单，按相同时点比较买方深度",
         "transfer": "辨认跨场所反事实条件"
       }
     ],

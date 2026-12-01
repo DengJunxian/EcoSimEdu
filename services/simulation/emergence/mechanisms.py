@@ -60,7 +60,7 @@ SPECS = {
         "edges": ["订货", "发货", "实际到货"],
         "events": ["week_end"],
         "macro": {"retail_stock": "零售周末实物库存", "retail_backlog": "零售周末尚未交付件数",
-                  "factory_variance_ratio": "工厂订单总体方差 ÷ 同周终端需求总体方差"},
+                  "factory_variance_ratio": "工厂实际投产量总体方差 ÷ 同期终端需求总体方差"},
         "feedback": "需求预测、库存位置和积压进入下一周订货。",
         "limit": "缺少批次来源保留缺失。零分母时方差比不可计算。",
     },

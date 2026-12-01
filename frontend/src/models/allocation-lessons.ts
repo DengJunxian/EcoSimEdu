@@ -9,7 +9,7 @@ export const beerLesson = defineCourse("beer_game", beerCase, {
   facts: [{ label: "开局各环节库存", value: "12 件" }, { label: "订单与货物", value: "订单 1 周传上游，发货 2 周到达" }],
   steps: ["决定订货", "等上游收到", "核对到货"],
   predict: { question: "这周提交的新订单，能当成这周已经到达的库存吗？", answers: ["不能", "可以直接加入当周库存"] },
-  metrics: [metric("factory_variance_ratio", "工厂订单方差 ÷ 终端需求方差", "倍"),
+  metrics: [metric("factory_variance_ratio", "工厂实际投产量方差 ÷ 终端需求方差", "倍"),
     metric("factory_order", "工厂周投产", "件"), metric("retail_backlog", "零售积压", "件"),
     metric("retail_stock", "零售库存", "件"), metric("in_transit", "在途货物", "件")],
   policy: { id: "shared", label: "需求信息", names: ["只看本环节订单", "全链共享终端需求"],

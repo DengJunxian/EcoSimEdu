@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "case_id": "flash_crash",
-  "content_version": "1.0.0",
+  "content_version": "1.0.1",
   "case_version": "1.0.0",
   "source_ids": [
     "S10"
@@ -33,14 +33,14 @@
     },
     {
       "id": "flash_crash.3",
-      "version": 1,
+      "version": 2,
       "concept_ids": [
         "C16"
       ],
-      "performance": "在相同卖出计划下对齐深度与暂停规则",
+      "performance": "在相同卖出计划下识别库存触发撤单对买方深度的影响",
       "evidence_requirement": "首次无该题提示且达到该任务的规则判据",
       "phase": "compare",
-      "task": "指出暂停之后仍有未执行计划",
+      "task": "保持同一开局和库存阈值，只切换库存触发撤单，按相同时点比较买方深度",
       "transfer": "辨认跨场所反事实条件"
     }
   ],
@@ -155,14 +155,14 @@
     },
     {
       "id": "flash-pause",
-      "version": 1,
-      "variant_id": "flash-pause",
+      "version": 2,
+      "variant_id": "flash-inventory-withdrawal",
       "family_id": "flash_crash.3",
       "outcome_ids": [
         "flash_crash.3"
       ],
       "kind": "single_choice",
-      "prompt": "同一卖出计划下，固定暂停怎样改变释放后的订单？",
+      "prompt": "要识别库存触发撤单对买方深度的影响，两组配对运行应如何设置？",
       "context": {
         "kind": "authored_model_exercise"
       },
@@ -171,15 +171,15 @@
         "options": [
           {
             "id": "option-0",
-            "label": "改变可能执行的时间，需检验恢复后的积压"
+            "label": "保持卖出计划、初始持仓和库存阈值相同，只让一组触发时撤单，另一组持续报价"
           },
           {
             "id": "option-1",
-            "label": "永久消灭所有卖出计划"
+            "label": "一组把每档初始深度加倍，同时关闭库存撤单"
           },
           {
             "id": "option-2",
-            "label": "保证最低价提高"
+            "label": "一组固定暂停交易，另一组持续报价"
           }
         ]
       },
@@ -190,7 +190,7 @@
       },
       "feedback": {
         "hint": "逐项检查题干给出的规则和观察口径。",
-        "explanation": "暂停影响执行时钟。结束结果取决于恢复和撮合。",
+        "explanation": "两组仅改变库存触发撤单，卖出计划、初始持仓和库存阈值保持相同；不要把深度加倍或固定暂停混进这一对照。",
         "misconception_code": "mixed_treatments_single_cause"
       }
     },
@@ -589,6 +589,6 @@
     }
   ],
   "required_comparisons": [
-    "deeper"
+    "no_withdrawal"
   ]
 }

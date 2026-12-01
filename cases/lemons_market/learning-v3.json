@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "case_id": "lemons_market",
-  "content_version": "1.0.0",
+  "content_version": "1.0.1",
   "case_version": "1.0.0",
   "source_ids": [
     "S08"
@@ -83,14 +83,14 @@
     },
     {
       "id": "lemons-unravel",
-      "version": 1,
-      "variant_id": "lemons-unravel",
+      "version": 2,
+      "variant_id": "lemons-unravel-v2",
       "family_id": "lemons_market.1",
       "outcome_ids": [
         "lemons_market.1"
       ],
       "kind": "numeric",
-      "prompt": "卖方最低接受价等于质量。愿售池原有质量 1、2、3，统一价从 2.4 变为 1.8。现在还有几件愿售？",
+      "prompt": "卖方最低接受价等于质量。初始挂牌池中有质量 1、2、3 的商品各一件，统一价从 2.4 降至 1.8。降价后有几件愿售？",
       "context": {
         "kind": "authored_model_exercise"
       },
@@ -113,7 +113,7 @@
       },
       "feedback": {
         "hint": "把题中给出的数量、规则和单位写成一步算式。",
-        "explanation": "质量 1 的保留价低于 1.8，其余两件退出。",
+        "explanation": "在 2.4 时，质量 1、2 的商品愿售，质量 3 不愿售。降至 1.8 后，质量 2 退出，剩下 1 件愿售。",
         "misconception_code": "lower_price_higher_surplus"
       }
     },
@@ -574,6 +574,6 @@
     }
   ],
   "required_comparisons": [
-    "informed"
+    "certified"
   ]
 }

@@ -92,7 +92,7 @@ DEFINITIONS = {
     ("flash_crash", "program_filled"): ("累计实际执行的程序性卖出股数。", "该时点缺少程序订单执行记录。"),
     ("gamestop", "last_price"): ("截至该时点最近一次模型成交的每股价格。", "该时点尚无模型成交价。"),
     ("gamestop", "forced_cover"): ("按回补义务实际完成的累计买入股数。", "该时点缺少账户记录。"),
-    ("beer_game", "factory_variance_ratio"): ("工厂订单方差与终端需求方差之比。", "终端需求方差为零或该时点尚无可比较方差。"),
+    ("beer_game", "factory_variance_ratio"): ("工厂实际投产量总体方差与同期终端需求总体方差之比。工厂投产量受产能上限约束。", "终端需求方差为零或该时点尚无可比较方差。"),
 }
 
 

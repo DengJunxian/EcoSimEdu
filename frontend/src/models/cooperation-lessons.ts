@@ -25,7 +25,7 @@ export const commonsLesson = defineCourse("commons_governance", commonsCase, {
   steps: ["计划取用", "实际分配", "水域再生"],
   predict: { question: "取用后，下一期库存要用哪一个量开始计算？", answers: ["取用后的存量", "照用本期的期初存量"] },
   metrics: [metric("stock", "资源存量", "单位"), metric("harvest", "本期取用", "单位"),
-    metric("growth", "本期再生", "单位"), metric("income", "累计收入", "代币")],
+    metric("growth", "本期再生", "单位"), metric("income", "累计群体净收益", "代币")],
   policy: { id: "quota", label: "取用规则", names: ["开放取用", "每人每期限额 1"],
     note: "限额截断每位使用者获准申请量，资源再生规则和你的原计划仍保持。" },
   rule: "先分配现有存量，剩余量进入再生公式。下期的取用计划会受期初存量影响。",
