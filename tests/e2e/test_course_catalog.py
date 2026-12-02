@@ -59,7 +59,9 @@ def test_published_course_completes_offline(local_app, width, case_id, tmp_path,
         page.get_by_role("button", name="引用此事件").click()
         expect(page.get_by_role("button", name="已引用")).to_be_disabled()
         if case_id == "schelling_segregation":
-            expect(page.get_by_text("邻居迁移前后的比例")).to_be_visible()
+            neighbors = page.get_by_text("原址和新址周围住户的前后比例", exact=True)
+            neighbors.click()
+            expect(neighbors.locator("..").get_by_role("table")).to_be_visible()
         if case_id == "information_cascade":
             page.get_by_text("信号、行动与似然", exact=True).click()
             expect(page.get_by_text("真状态为 A 时出现当前行动的概率")).to_be_visible()

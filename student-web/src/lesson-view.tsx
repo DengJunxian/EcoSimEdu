@@ -1,3 +1,4 @@
+import { eventSummary } from "./cases/schelling/neighborhood";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Course, Event, Frame, Grid, LessonRun, Scalar } from "./lesson-types";
 import { downloadJson, traceHref } from "./contracts";
@@ -227,7 +228,7 @@ export function TraceView({ course, run, tick, actor, select, cite, cited, revie
     <MetricValues course={course} metrics={frame.metrics}/>
     {frame.grid && <GridView grid={frame.grid}/>}
     <section className="evidence-panel">
-      <h4>事件 {event.seq}</h4><p>{event.summary}</p>
+      <h4>事件 {event.seq}</h4><p>{eventSummary(event, run.case_id)}</p>
       {event.time !== undefined && <p>模型步 {event.time}{event.purpose ? ` · ${event.purpose}` : ""}</p>}
       {event.event_type === "trade" && <div className="toolbar">
         {([["买单", event.buy_order_id], ["卖单", event.sell_order_id]] as const).map(([side, orderId]) => {
@@ -272,7 +273,7 @@ export function TraceView({ course, run, tick, actor, select, cite, cited, revie
         </dl>
       </details>}
       {event.changed_neighbors && event.changed_neighbors.length > 0 && <details>
-        <summary>邻居迁移前后的比例</summary>
+        <summary>原址和新址周围住户的前后比例</summary>
         <div className="table-scroll"><table><thead><tr><th>居民</th><th>搬迁前</th><th>搬迁后</th></tr></thead>
           <tbody>{event.changed_neighbors.map(change => <tr key={change.actor}><td>{change.actor}</td>
             <td>{change.before.join("/")}</td><td>{change.after.join("/")}</td></tr>)}</tbody></table></div>

@@ -1,6 +1,6 @@
 import course from "../../cases/svb_run/case.json" with { type: "json" };
 import opening from "./data/svb-opening.json" with { type: "json" };
-import type { Actor, Frame, Lesson, LessonEvent, Run } from "./lesson.ts";
+import { caseReading, type Actor, type Frame, type Lesson, type LessonEvent, type Run } from "./lesson.ts";
 
 const { rules, player_id: playerId } = course;
 const buffer = course.scenarios.find(scenario => scenario.id === "liquidity_buffer")!.parameters.cash_reallocation;
@@ -166,16 +166,15 @@ export function simulateSvb({ seed, choices, policy }: Parameters<Lesson["run"]>
 
 export const svbLesson: Lesson = {
   title: "银行有资产，工资款为什么还没到账？",
+  contentVersion: course.version,
   populationTitle: "教学银行的储户",
-  source: {
-    kind: "documented_case",
-    note: "根据硅谷银行事件设计。储户、金额和轮次来自教学模型。",
-    references: course.sources.slice(0, 2),
-  },
+  ...caseReading({ ...course, sources: course.sources.filter(source => source.id !== "S29") },
+    "本次运行的储户、金额和轮次来自教学模型。D01 的工资款是练习设定，提款时点由你决定。"),
+  observationPrompt: "选中掌管工资款的 D01，再单步前进。对照申请和到账两条记录，银行在哪一步动用了现金？",
   role: {
     title: "你 · 初创公司财务负责人 D01",
-    perspective: "2023 年 3 月 10 日，加州监管机构关闭硅谷银行。美联储复盘将利率风险、存款集中和对未保险存款的依赖列为脆弱因素。现在回到关闭前的教学情境，你需要为下一次发薪准备资金。",
-    timeline: [{ label: "第一轮申请" }, { label: "第二轮申请" }, { label: "等候到账", highlighted: true }],
+    perspective: course.intro,
+    timeline: [{ label: "选申请轮次" }, { label: "提交工资款申请" }, { label: "等候到账", highlighted: true }],
     facts: [{ label: "本企业存款", value: `${player.deposit} 资金单位` },
       { label: "本次工资款", value: `${player.payroll} 资金单位` }],
   },
@@ -184,8 +183,9 @@ export const svbLesson: Lesson = {
       ...option, response: `本企业会在第 ${index + 1} 轮提交 ${player.payroll} 资金单位的工资款申请。`,
     })) },
     { prompt: "就这笔工资款，你预计银行现金什么时候减少？", options: [
-      { id: "at-request", label: "提交申请时", response: "已记录预测。下一阶段对比申请和实付事件。" },
-      { id: "at-payment", label: "实际支付时", response: "已记录预测。下一阶段对比申请和实付事件。" },
+      { id: "at-request", label: "提交申请时", response: "接下来看看，交申请和拿到钱分别发生了什么。" },
+      { id: "at-payment", label: "实际支付时", response: "接下来看看，交申请和拿到钱分别发生了什么。" },
+      { id: "prediction-unknown", label: "还不确定", response: "可以接着学。回放时留意银行在哪一步真的把钱付了出去。" },
     ] },
   ],
   metrics: [
@@ -195,6 +195,7 @@ export const svbLesson: Lesson = {
     { id: "price", label: "证券标价", unit: "每单位", color: "#46516a" },
   ],
   bridge: { minTick: 3, metrics: ["cash", "equity", "price"],
+    prompt: "找到首次出现轮末待付的一轮。累计申请减去累计实付，能否核出这笔待付额？下一轮，哪些储户把「仍有待付」作为追加提款的信号？",
     rule: "上一轮发生急售或存在待付时，下一轮风险分分别加 14 或 20。是否追加申请还取决于个人阈值和未保障余额。" },
   priceMetric: "price",
   states: {

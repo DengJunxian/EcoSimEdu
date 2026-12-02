@@ -74,7 +74,7 @@ def test_student_traces_a_real_move_and_submits_a_paired_explanation(
         expect(scope.get_by_role("heading", name="搬迁与邻域 · 事件 1")).to_be_focused()
         lens = scope.get_by_role("region", name="三个证据镜头")
         lens.get_by_label("证据镜头").select_option("meso")
-        expect(lens).to_contain_text("的邻居集合受到影响")
+        expect(lens).to_contain_text("的邻居成员改变")
         lens.get_by_label("证据镜头").select_option("macro")
         expect(lens).to_contain_text("同类邻接率")
         scope.get_by_label("证据视角").select_option("role")

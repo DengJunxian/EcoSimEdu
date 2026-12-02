@@ -1,5 +1,11 @@
 # 教育升级进度
 
+2026-12-02 选用双向拍卖作为新手课。带做提示根据学生实际操作前进，沿用原课堂的决策、运行、草稿、笔记与独立练习。[首次使用走查](../skills/executions/first-lesson-onboarding.md)
+
+2026-12-02 的[学生自学走查](../skills/executions/independent-student-learning.md)记录了十二课热身、预测、草稿与独立练习的衔接，以及同一浏览器内中断和返回的检查。
+
+2026-12-02 的[渐进课堂验收](../skills/executions/progressive-case-teaching.md)记录十二课新版入口与零基础学习路径。学生可以从二手书报价示例开始，在各课查阅两个白话词条，跟踪一个角色，再读图、比较两次运行并留下解释。
+
 2026-11-18 实施于 `codex/ecosim-education`，HEAD 为 `585ffcbaaeb292f0addc10331ae7dae0c57ebd84`，以下成果位于含既有教学文件的工作树。审计锚点为 `bfe31dd9`。
 
 | ED | 状态 | 学生成果 | 本轮验证和后续 |

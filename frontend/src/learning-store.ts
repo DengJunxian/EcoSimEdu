@@ -41,12 +41,13 @@ function validPolicy(lesson: Lesson, value: unknown): value is number {
 
 type SavedProgress = Omit<Session, "run" | "comparison" | "playing"> & {
   course: CourseRef;
+  tutorial?: true;
   updatedAt: number;
   runId?: string;
   comparisonId?: string;
 };
 
-export const stageNames = ["真实场景代入", "微观机制透视", "宏微观双屏联动", "反事实与制度实验"];
+export const stageNames = ["进入案例", "追踪个体决策", "从个体看总体", "换个规则再试一次"];
 
 function validProgress(record: SavedProgress | undefined): record is SavedProgress {
   return !!record && typeof record.course?.caseId === "string" && index(record.updatedAt) &&
@@ -62,17 +63,22 @@ export function latestProgress(storage: Storage, courseExists: (caseId: string) 
     .sort((a, b) => b!.updatedAt - a!.updatedAt)[0];
 }
 
-export function saveProgress(storage: Storage, course: CourseRef, session: Session) {
+export function saveProgress(storage: Storage, course: CourseRef, session: Session, tutorial = false) {
   if (!session.choices.length) return;
   const { run, comparison, playing: _playing, ...state } = session;
-  const record: SavedProgress = { ...state, course, updatedAt: Date.now(), runId: run?.id, comparisonId: comparison?.run.id };
+  const record: SavedProgress = { ...state, course, updatedAt: Date.now(), runId: run?.id, comparisonId: comparison?.run.id,
+    ...(tutorial && course.caseId === "double_auction" && !course.market ? { tutorial: true as const } : {}) };
   storage.setItem(progressPrefix + courseKey(course), JSON.stringify(record));
 }
 
-export function resumeProgress(storage: Storage, course: CourseRef, lesson: Lesson): Session | undefined {
+export function courseProgress(storage: Storage, course: CourseRef) {
   const record = readItem<SavedProgress>(storage, progressPrefix + courseKey(course));
-  if (!validProgress(record) || courseKey(record.course) !== courseKey(course) ||
-    !validChoices(lesson, record.choices, record.stage > 1)) return undefined;
+  return validProgress(record) && record.course.caseId === course.caseId && record.course.market === course.market ? record : undefined;
+}
+
+export function resumeProgress(storage: Storage, course: CourseRef, lesson: Lesson): Session | undefined {
+  const record = courseProgress(storage, course);
+  if (!record || !validChoices(lesson, record.choices, record.stage > 1)) return undefined;
   const initial = startLesson(lesson);
   if (record.stage === 1) return { ...initial, choices: record.choices };
 
@@ -82,8 +88,10 @@ export function resumeProgress(storage: Storage, course: CourseRef, lesson: Less
     if (run.id !== record.runId || !frame || !run.frames[record.revealed]) return undefined;
     const selected = frame.actors.find(actor => actor.id === record.selected)?.id;
     const focusedMetric = lesson.metrics.find(metric => metric.id === record.focusedMetric)?.id;
+    const sourceOrigin = record.stage === 3 && index(record.sourceOrigin) &&
+      record.sourceOrigin > record.cursor && record.sourceOrigin <= record.revealed ? record.sourceOrigin : undefined;
     const replay: Session = { ...initial, stage: record.stage, run, choices: record.choices, selected, focusedMetric,
-      cursor: record.cursor, revealed: record.revealed };
+      cursor: record.cursor, revealed: record.revealed, ...(sourceOrigin === undefined ? {} : { sourceOrigin }) };
     if (record.stage !== 4) return replay;
     if (!nextStageReady(lesson, { ...replay, stage: 3 }) || !validPolicy(lesson, record.policy)) return undefined;
     const prediction = record.policy !== initial.policy && trend(record.prediction) ? record.prediction : undefined;
@@ -98,6 +106,7 @@ export function resumeProgress(storage: Storage, course: CourseRef, lesson: Less
 }
 
 export type Explanation = {
+  transferQuestion?: string;
   baselineEvent: number;
   comparisonEvent: number;
   rule: string;
@@ -117,6 +126,27 @@ export type SavedExplanation = Explanation & {
 
 export type StudentNote = SavedExplanation & { id: string; course: CourseRef };
 
+export type ExplanationDraft = Omit<Explanation, "transferQuestion" | "baselineEvent" | "comparisonEvent"> & {
+  baselineEvent?: number;
+  comparisonEvent?: number;
+};
+
+export function explanationDraftKey(course: CourseRef, lesson: Lesson, session: Session) {
+  return "ecosimedu:progressive:explanation-draft:v1:" + JSON.stringify([
+    courseKey(course), lesson.contentVersion, lesson.transferPrompt, session.run?.id, session.comparison?.run.id,
+    session.choices, session.comparison?.policy, session.comparison?.prediction,
+  ]);
+}
+
+export function readDraft(storage: Storage, key: string, baselineLength: number, comparisonLength: number) {
+  const draft = readItem<ExplanationDraft>(storage, key);
+  if (!draft || ![draft.rule, draft.calculation, draft.comparison, draft.hypothesis].every(
+    text => typeof text === "string" && text.length <= 1000)) return undefined;
+  if (draft.baselineEvent !== undefined && (!index(draft.baselineEvent) || draft.baselineEvent >= baselineLength) ||
+      draft.comparisonEvent !== undefined && (!index(draft.comparisonEvent) || draft.comparisonEvent >= comparisonLength)) return undefined;
+  return draft;
+}
+
 export const trendLabel = { up: "增加", same: "不变", down: "减少" };
 
 export function readNote(storage: Storage, id: string): StudentNote | undefined {
@@ -129,7 +159,8 @@ export function readNote(storage: Storage, id: string): StudentNote | undefined 
   const model = value.baselineId.split("/")[0];
   const caseId = model === "double-auction" ? "double_auction" : model === "svb" ? "svb_run" : model;
   const market = caseId === "double_auction" && value.baselineId.split("/")[3] === "boundary" ? "no-overlap" : undefined;
-  return { ...value, id, course: { caseId, market } };
+  return { ...value, transferQuestion: typeof value.transferQuestion === "string" ? value.transferQuestion : undefined,
+    id, course: { caseId, market } };
 }
 
 export function allNotes(storage: Storage, baselineId?: string, comparisonId?: string): StudentNote[] {
@@ -140,6 +171,13 @@ export function allNotes(storage: Storage, baselineId?: string, comparisonId?: s
 }
 
 export function saveNote(storage: Storage, note: SavedExplanation): string {
+  const last = allNotes(storage, note.baselineId, note.comparisonId).find(previous =>
+    previous.prediction === note.prediction && previous.policy === note.policy &&
+    previous.transferQuestion === note.transferQuestion && previous.choices.length === note.choices.length &&
+    previous.choices.every((choice, index) => choice === note.choices[index]));
+  if (last && last.baselineEvent === note.baselineEvent && last.comparisonEvent === note.comparisonEvent &&
+      last.rule === note.rule && last.calculation === note.calculation &&
+      last.comparison === note.comparison && last.hypothesis === note.hypothesis) return last.id;
   const suffix = crypto.getRandomValues(new Uint32Array(3)).join("-");
   const id = `${note.baselineId}|${note.savedAt}|${suffix}`;
   storage.setItem(explanationPrefix + id, JSON.stringify(note));

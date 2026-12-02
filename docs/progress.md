@@ -1,5 +1,11 @@
 # Civitas Economica 教学实施状态
 
+新手可以从首页进入[双向拍卖的第一堂课](student-first-lesson.md)，在真实课堂完成报价、回放、改收费和保存笔记。操作指南支持打印，带做可以中途退出或继续。[首次使用走查](skills/executions/first-lesson-onboarding.md)
+
+2026-12-02 更新学生自学流程。首次进入可以先试两种报价，回放时依据已经看到的事件核对猜想，离开后可以接着写解释。保存笔记后可直接做本课的新题。[学生自学走查](skills/executions/independent-student-learning.md)
+
+2026-12-02 更新十二门渐进课堂。学生可从本机首页进入课程地图，依次查阅案例来源、个体行动和总体指标，再把两种制度的差异追到各自的原记录。[本轮教学与界面验收](skills/executions/progressive-case-teaching.md)
+
 2026-11-18 履行教育深化工作包。原十二课、公开来源与本地规则向学生开放，新增学习证据、复习和解释卡。见[ED00–ED10](education-upgrade/progress.md)。
 
 2026-11-17 新版学习首页、十二课、参数对照、离线导师、多角色实验与本地交付见 [UP00–UP11](upgrade/progress.md)。下方 WP 和 RC 记录为原有实现与历史验收。

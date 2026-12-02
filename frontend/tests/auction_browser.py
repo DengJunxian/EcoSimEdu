@@ -17,7 +17,7 @@ def begin(page, bid, prediction):
     page.get_by_role("button", name="确认限价").press("Enter")
     page.get_by_role("button", name=prediction, exact=True).press("Enter")
     page.get_by_role("button", name="观察个体决策").press("Enter")
-    expect(page.get_by_role("heading", level=1)).to_have_text("微观机制透视")
+    expect(page.get_by_role("heading", level=1)).to_have_text("追踪个体决策")
     board = page.get_by_role("region", name="微观个体画布")
     expect(board.locator("svg").get_by_role("button")).to_have_count(20)
     board.get_by_role("button", name="你 · 买家 B01", exact=False).press("Enter")
@@ -29,12 +29,12 @@ def begin(page, bid, prediction):
     page.get_by_role("button", name="后退一步").press("Enter")
     expect(board.get_by_text("事件 0", exact=True)).to_be_visible()
     page.get_by_role("button", name="观察群体变化").press("Enter")
-    expect(page.get_by_role("heading", level=1)).to_have_text("宏微观双屏联动")
+    expect(page.get_by_role("heading", level=1)).to_have_text("从个体看总体")
     return board, clock
 
 
 def compare(page, prediction):
-    page.get_by_role("button", name="试一项政策").press("Enter")
+    page.get_by_role("button", name="换个规则试试").press("Enter")
     execute = page.get_by_role("button", name="运行并验证")
     expect(execute).to_be_disabled()
     page.get_by_role("slider").fill("6")
@@ -47,12 +47,17 @@ def compare(page, prediction):
 
 
 def walk(page):
-    page.goto(base)
+    page.goto(base + "/")
     page.get_by_role("link", name="从双向拍卖开始").click()
     expect(page.get_by_role("heading", level=1)).to_have_text("你的报价会以什么价格成交？")
+    terms = page.locator(".beginner-terms")
+    terms.locator("summary").press("Enter")
+    expect(terms.locator("dt")).to_have_text(["最高愿付价", "在簿订单"])
+    terms.locator("summary").press("Enter")
     expect(page.get_by_role("slider")).to_have_count(0)
     expect(page.get_by_role("region", name="微观个体画布")).to_have_count(0)
-    board, clock = begin(page, 96, "会成交")
+    expected_trade = page.viewport_size["width"] < 760
+    board, clock = begin(page, 96, "会成交" if expected_trade else "不会成交")
     macro = page.get_by_role("region", name="宏观指标曲线")
     expect(macro.locator("canvas")).to_be_visible()
     clock.get_by_role("button", name="播放", exact=True).click()
@@ -60,6 +65,8 @@ def walk(page):
     expect(clock.get_by_role("button", name="暂停")).to_be_disabled()
     expect(board.locator(".actor-contributor")).to_have_count(2)
     evidence = page.get_by_role("region", name="订单与成交证据")
+    if not expected_trade:
+        expect(evidence).to_contain_text("找出和你成交的卖家")
     expect(evidence).to_contain_text("O003 S02 报 78")
     expect(evidence).to_contain_text("结算价 96 代币来自在簿订单 O001")
     evidence.get_by_role("button", name="查看 O003 原报价").press("Enter")
@@ -73,23 +80,39 @@ def walk(page):
     inspector.get_by_role("button", name="查看作为参考的成交事件 4").press("Enter")
     expect(board.get_by_text("事件 4", exact=True)).to_be_visible()
 
+    page.get_by_role("button", name="快进到收盘").press("Enter")
+    page.get_by_text("从指标数值反查事件", exact=True).press("Enter")
+    page.get_by_role("button", name="定位事件 4", exact=True).press("Enter")
+    evidence.get_by_role("button", name="查看 O003 原报价").press("Enter")
+    expect(board.get_by_text("事件 3", exact=True)).to_be_visible()
+    page.reload()
+    expect(board.get_by_text("事件 3", exact=True)).to_be_visible()
+    return_to_trade = evidence.get_by_role("button", name="回到已观察到的成交")
+    expect(return_to_trade).to_be_focused()
+    expect(return_to_trade).to_be_in_viewport(ratio=1)
+    page.keyboard.press("Enter")
+    expect(board.get_by_text("事件 4", exact=True)).to_be_visible()
+
     record = compare(page, "减少")
     expect(page.get_by_text("期末成交量 6 件")).to_be_visible()
     expect(page.get_by_text("期末成交量 4 件")).to_be_visible()
-    assert record["choices"] == ["96", "yes"]
+    assert record["choices"] == ["96", "yes" if expected_trade else "no"]
     assert record["comparison"]["prediction"] == "down"
     assert record["baseline"]["frames"][4]["record"]["maker_order_id"] == "O001"
     assert record["comparison"]["run"]["frames"][-1]["metrics"]["platform_cash"] == 48
 
     page.get_by_role("link", name="试一试供需无交叠").click()
     expect(page.get_by_role("heading", level=1)).to_have_text("买卖两边都报价，为什么没有成交？")
-    board, clock = begin(page, 35, "不会成交")
+    board, clock = begin(page, 35, "还不确定" if expected_trade else "会成交")
     clock.get_by_role("button", name="播放", exact=True).click()
     expect(page.locator(".turning-point")).to_contain_text("最高买价 35 低于最低卖价 78")
     page.get_by_role("button", name="快进到收盘").press("Enter")
     expect(evidence).to_contain_text("成交量 0，成交价未定义")
+    expect(evidence).to_contain_text("一直到收盘，你的买单都没有成交")
+    expect(evidence).to_contain_text("回看双方的报价")
     expect(evidence).to_contain_text("效率未定义")
     record = compare(page, "不变")
+    expect(page.get_by_role("region", name="改规则后，结果怎样？")).to_contain_text("差值为零，两组在这项指标上相同")
     close = record["baseline"]["frames"][-1]
     assert close["book"] == []
     assert close["metrics"]["price"] is None and close["metrics"]["efficiency"] is None

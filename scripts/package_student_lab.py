@@ -31,13 +31,21 @@ def payload():
     paths.update(ROOT / name for name in ("PRODUCT.md", "STUDENT_LAB.md", "requirements-edu.lock",
                                           "requirements-edu-dev.lock", "docs/release/check_feedback.py"))
     for prefix, extensions in {
-        "cases": {".json", ".md", ".gz"}, "content": {".json"}, "docs": {".md", ".json", ".txt"},
+        "cases": {".json", ".md", ".gz", ".ts"}, "content": {".json"}, "docs": {".md", ".json", ".txt"},
         "schemas": {".json"}, "services/simulation": {".py"}, "tests": {".py", ".json"},
-        "student-web/src": {".tsx", ".ts", ".css"}, "student-web/dist": {".html", ".js", ".css"},
+        "student-web/src": {".tsx", ".ts", ".css"}, "student-web/dist": {".html", ".js", ".css", ".webp", ".svg", ".woff2"},
+        "frontend/src": {".tsx", ".ts", ".css", ".json"}, "frontend/public": {".html", ".webp", ".svg", ".woff2", ".txt"},
+        "frontend/tests": {".py", ".mjs"},
     }.items():
         paths.update(path for path in (ROOT / prefix).rglob("*")
                      if path.is_file() and path.suffix in extensions and not path.name.startswith("."))
     paths.update(ROOT / "student-web" / name for name in ("build.js", "index.html", "package.json", "package-lock.json", "tsconfig.json"))
+    if (ROOT / "frontend/package.json").is_file():
+        paths.update(ROOT / prefix / "guides/first-lesson.pdf" for prefix in ("frontend/public", "student-web/dist/classroom"))
+        paths.update(ROOT / "frontend" / name for name in ("index.html", "package.json", "package-lock.json", "tsconfig.json",
+                                                            "vite.config.ts", "README.md", "MIGRATION.md"))
+        if ROOT / "student-web/dist/classroom/index.html" not in paths:
+            raise SystemExit("Build frontend, then student-web, to include the progressive classroom.")
     if ROOT / "student-web/dist/index.html" not in paths:
         raise SystemExit("Build the student assets first.")
     return sorted(paths)

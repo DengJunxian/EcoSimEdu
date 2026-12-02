@@ -57,3 +57,34 @@ def test_role_lens_shares_run_focus_without_showing_the_city_or_other_decisions(
     assert all(ref["actor"] in (None, "A001") for node in role["nodes"] for ref in node["source_refs"])
     assert call(local_app, f"{route}?{args}&perspective=role&actor_id=B014",
                 status=422)["detail"] == "ACTOR_NOT_VISIBLE"
+
+
+def test_overlap_is_visible_without_rewriting_the_original_run(local_app):
+    from services.simulation.auction import digest
+
+    key = launch(local_app, "schelling_segregation", action="move")
+    run = call(local_app, f"/api/runs/{key}/export")
+    archived_hash = "04d946af540d836d62224067ab19688ce4791630faf58b85df51f44e4a29a2f7"
+    assert digest(run["result"]) == run["result_hash"] == archived_hash
+    view = call(local_app, f"/api/runs/{key}/classroom-view?tick=65")
+    trace = call(local_app, f"/api/emergence/runs/{key}/trace?seq=65&as_of_seq=65")
+    assert view["result_hash"] == trace["result_hash"] == archived_hash
+    original, projected = run["result"]["events"][65], view["events"][65]
+    assert projected["changed_neighbors"] == original["changed_neighbors"]
+    assert len(original["changed_neighbors"]) == 11 and projected["actor_id"] == "B083"
+    assert "共有 11 户，其中 9 户的邻居成员改变" in projected["summary"]
+    assert next(node["label"] for node in trace["nodes"] if node["kind"] == "event") == projected["summary"]
+    unchanged = {node["actor_id"] for node in trace["nodes"] if "邻居成员保持不变" in node["label"]}
+    assert unchanged == {"A095", "A104"}
+
+    def neighbor_ids(frame, actor):
+        grid = frame["grid"]
+        cells, size = grid["cells"], grid["size"]
+        pos = cells.index(actor)
+        return {value for i, value in enumerate(cells) if value and value != actor
+                and abs(i // size - pos // size) <= 1 and abs(i % size - pos % size) <= 1}
+
+    assert unchanged == {
+        row["actor"] for row in projected["changed_neighbors"]
+        if neighbor_ids(view["previous"], row["actor"]) == neighbor_ids(view["frame"], row["actor"])
+    }

@@ -1,3 +1,4 @@
+import { membershipChanged, neighborhoodScope } from "../../../../cases/schelling_segregation/neighborhood-evidence";
 import { useRef, useState } from "react";
 import type { DomainPanelProps, FlagshipView } from "../../learning/flagship-types";
 import type { Grid, Scalar } from "../../lesson-types";
@@ -58,7 +59,7 @@ function RunMap({ view, pinned, pin, seek, cite }: DomainPanelProps & { view: Fl
   const destination = moved && typeof event.destination === "number" ? event.destination : null;
   const movedActor = moved && typeof event.actor_id === "string" ? event.actor_id : null;
   const changes = moved ? event.changed_neighbors ?? [] : [];
-  const affected = changes.map(change => grid.cells.indexOf(change.actor)).filter(index => index >= 0);
+  const affected = changes.filter(membershipChanged).map(change => grid.cells.indexOf(change.actor)).filter(index => index >= 0);
   const before = view.previous?.grid;
   const selectCell = (index: number) => setInspected({ tick: view.tick, cell: index });
   const focusResident = (resident: string) => {
@@ -115,23 +116,23 @@ function RunMap({ view, pinned, pin, seek, cite }: DomainPanelProps & { view: Fl
         </div>
       </details>
       <section className="schelling-changes">
-        <h3 id="schelling-neighbors" tabIndex={-1}>邻域受影响的居民</h3>
+        <h3 id="schelling-neighbors" tabIndex={-1}>原址和新址周围的居民</h3>
         {changes.length ? <>
-          <p>一次搬迁可以改变邻居集合。对比前后状态，找出是否跨越阈值。</p>
+          <p>{neighborhoodScope(event.changed_neighbors)} 对照邻居成员、同组比例和满意阈值。</p>
           <div className="table-scroll"><table>
             <caption>事件 {event.seq} · 同组／已占邻居</caption>
-            <thead><tr><th scope="col">居民</th><th scope="col">搬迁前</th><th scope="col">搬迁后</th><th scope="col">变化</th></tr></thead>
+            <thead><tr><th scope="col">居民</th><th scope="col">搬迁前</th><th scope="col">搬迁后</th><th scope="col">邻居成员与阈值</th></tr></thead>
             <tbody>{changes.map(change => <tr key={change.actor}>
               <th scope="row"><button type="button" className="text-button" onClick={() => focusResident(change.actor)}>
                 {change.actor}</button></th>
               <td>{ratio(change.before)}</td><td>{ratio(change.after)}</td>
-              <td>{threshold === null ? "阈值缺失" : satisfied(change.before, threshold) ===
+              <td>{membershipChanged(change) ? "成员改变" : "成员相同"} · {threshold === null ? "阈值缺失" : satisfied(change.before, threshold) ===
                 satisfied(change.after, threshold) ? "仍在阈值同侧" : "跨越阈值"}</td>
             </tr>)}</tbody>
           </table></div>
           {pinned && changes.some(change => change.actor === pinned) &&
-            <button type="button" onClick={() => cite(event.seq, pinned)}>引用 {pinned} 的邻域变化</button>}
-        </> : <p>这次迁居没有其他受影响的居民。</p>}
+            <button type="button" onClick={() => cite(event.seq, pinned)}>引用 {pinned} 的邻域记录</button>}
+        </> : <p>{neighborhoodScope(event.changed_neighbors)}</p>}
       </section>
     </>}
   </>;

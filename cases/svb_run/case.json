@@ -6,7 +6,7 @@
   "identity": "historical_event",
   "identity_label": "历史事件",
   "minutes": "25–35 分钟",
-  "intro": "你是下周要发工资的企业财务负责人。银行公布资产重估后，你可以先提交工资款申请，或等一轮再取。观察这笔申请怎样进入银行队列，以及它如何影响其他储户。",
+  "intro": "2023 年 3 月 10 日，硅谷银行关闭。Roku 当天向美国证券交易委员会（SEC）披露，约 4.87 亿美元存放在该行，占公司现金及现金等价物的约 26%。在课堂里，你负责虚构企业 D01 的财务。下周要发工资，你会何时提交提款申请？",
   "background": "2023 年 3 月 10 日，加州监管机构关闭硅谷银行。美联储复盘指出，利率上升、风险管理薄弱、科技企业存款集中及大量未保险存款，使银行容易遭遇相关提款。3 月 12 日，美国财政部、美联储和 FDIC 宣布保障该行所有存款人。实验中的 60 名储户、消息和金额是独立的教学模拟。",
   "goals": ["区分提出提款、排队和到账", "用同一张账表区分流动性与净资产", "说明现金缓冲与消息网络如何改变传导"],
   "seed": 20230309,
@@ -58,6 +58,7 @@
   "sources": [
     {"id": "S01", "title": "美联储《硅谷银行监管复盘》执行摘要（2023 年 4 月）", "url": "https://www.federalreserve.gov/publications/2023-April-SVB-Executive-Summary.htm", "supports": "关闭时点、集中未保险存款、利率风险及监管与治理因素。"},
     {"id": "SVB-RESOLUTION", "title": "美国财政部、美联储与 FDIC 联合声明（2023 年 3 月 12 日）", "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230312b.htm", "supports": "硅谷银行处置中保障全部储户的公告。"},
+    {"id": "ROKU-8K-20230310", "subject": "Roku", "title": "Roku 向 SEC 提交的 Form 8-K（2023 年 3 月 10 日）", "url": "https://www.sec.gov/Archives/edgar/data/1428439/000142843923000010/wk-20230310.htm", "supports": "第 8.01 项披露，Roku 当日约 19 亿美元现金及现金等价物中，约 4.87 亿美元存放在硅谷银行，约占 26%。"},
     {"id": "S29", "title": "Diamond 与 Dybvig，《银行挤兑、存款保险与流动性》（1983）", "url": "https://knowledge.uchicago.edu/records/3sa4m-hvw53", "supports": "私人流动性需求与存款契约下挤兑的理论机制。"}
   ],
   "rules": {

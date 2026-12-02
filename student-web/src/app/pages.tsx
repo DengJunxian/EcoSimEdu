@@ -95,9 +95,15 @@ export function HomePage() {
     <section className="app-home-hero">
       <div>
         <h1>从一次选择，<br/>看见经济系统</h1>
-        <p>报出一个价格，决定何时提款，或在地图上搬一次家。先做预测，再从仿真记录里追查你的选择如何进入群体结果。</p>
+        <p>{courseFiles.hasClassroom
+          ? "第一次来？打开「第一次使用指南」，点「开始我的第一课」，替一位买家给二手书报价。想自己探索，也可以直接选课，试试提款或搬家。"
+          : "报出一个价格，决定何时提款，或在地图上搬一次家。先做预测，再从仿真记录里追查你的选择如何进入群体结果。"}</p>
         <div className="app-actions">
-          <a className="app-button" href={auctionHref}>进入双向拍卖</a>
+          {courseFiles.hasClassroom && <>
+            <a className="app-button" href="/classroom/?view=guide">第一次使用指南</a>
+            <a href="/classroom/">进入渐进课堂</a>
+          </>}
+          <a className={courseFiles.hasClassroom ? undefined : "app-button"} href={auctionHref}>进入双向拍卖</a>
           <a href="/emergence">从微观到宏观</a>
           <a href="/paths">查看学习路径</a>
         </div>

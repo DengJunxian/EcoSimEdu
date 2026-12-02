@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { auctionLesson, roundEnds, simulateAuction } from "../src/auction.ts";
 import { relatedActors, startLesson, transition } from "../src/lesson.ts";
 import { verifyLesson } from "./lesson-contract.mjs";
+import { pairedReadings, runRecords } from "../src/run-evidence.ts";
 
 const input = { seed: 1962, choices: ["96", "yes"], policy: 0 };
 
@@ -49,6 +50,23 @@ test("no overlap leaves a null price and efficiency while returning every standi
     assert.ok(run.frames.some(frame =>
       frame.record.event_type === "order_cancelled" && frame.record.order_id === "O001" && frame.record.round === 4));
   }
+});
+
+test("aligned readings point back to each side's own auction event and keep equal paths equal", () => {
+  const lesson = auctionLesson(false);
+  const base = simulateAuction(input);
+  const branch = simulateAuction({ ...input, policy: 6 });
+  const { rows, firstDifference } = pairedReadings(lesson, base, branch);
+  assert.ok(firstDifference);
+  assert.ok(rows.some(row => row.baselineTick !== row.policyTick));
+  for (const row of rows) {
+    assert.equal(row.baselineValue, base.frames[row.baselineTick].metrics.volume);
+    assert.equal(row.policyValue, branch.frames[row.policyTick].metrics.volume);
+  }
+  assert.deepEqual(runRecords(base)[4].actors, ["B01", "S02"]);
+  assert.equal(pairedReadings(lesson, base, base).firstDifference, undefined);
+  const priceLesson = { ...lesson, metrics: [lesson.metrics[1]], policy: { ...lesson.policy, project: undefined } };
+  assert.equal(pairedReadings(priceLesson, base, base).rows[0].baselineValue, null);
 });
 
 test("the quoted amount and prediction are captured before replay", () => {

@@ -8,13 +8,17 @@ EcoSimEdu 是一套面向经济学入门教学的互动实验室。学生可以�
 
 Emergence Studio 从首页「从微观到宏观」进入十二课机制索引。Schelling 支持按区间回查真实搬迁，跨课练习可引用银行兑付和订单簿事件，学生与教师可用 JSON 往返作答与复核。实现与实机旁白验证见 [Emergence Studio 进度](docs/emergence/progress.md)。
 
+第一次使用可以从双向拍卖开始。启动学生端后，在课程地图点「跟着教程学」，依次练习报价、观察成交、改变手续费和保存自己的解释。也可以先读[学生操作指南](docs/student-first-lesson.md)或下载[两页可打印手册（PDF）](frontend/public/guides/first-lesson.pdf)。
+
 ## 本机启动
 
-需要 Python 3.12、uv 和 Node.js 22.12 或更高版本。
+需要 Python 3.12、uv 和 Node.js 22.18 或更高版本。
 
 ```sh
 uv venv --python 3.12 .venv
 uv pip sync --python .venv/bin/python requirements-edu.lock
+npm --prefix frontend ci
+npm --prefix frontend run build
 npm --prefix student-web ci
 npm --prefix student-web run build
 .venv/bin/python -m uvicorn services.simulation.api:app --host 127.0.0.1 --port 8776

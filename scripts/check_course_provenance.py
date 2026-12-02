@@ -193,7 +193,13 @@ def verify_archive(path, inventory_files):
         assert names == manifest["files"].keys() | {"RELEASE_MANIFEST.json"}
         data_files = {item["path"]: item["sha256"] for item in inventory_files}
         for name in sorted(names - {"RELEASE_MANIFEST.json"}):
-            assert Path(name).suffix in {".py", ".md", ".json", ".gz", ".txt", ".tsx", ".ts", ".css", ".html", ".js", ".lock"}
+            suffix = Path(name).suffix
+            classroom_asset = suffix in {".svg", ".webp", ".woff2"} and name.startswith(("frontend/public/", "student-web/dist/"))
+            classroom_test = suffix == ".mjs" and name.startswith("frontend/tests/")
+            handout = name in {"frontend/public/guides/first-lesson.pdf", "student-web/dist/classroom/guides/first-lesson.pdf"}
+            assert classroom_asset or classroom_test or handout or suffix in {
+                ".py", ".md", ".json", ".gz", ".txt", ".tsx", ".ts", ".css", ".html", ".js", ".lock",
+            }, name
             assert not name.startswith(".civitas-edu/") and (not name.endswith(".gz") or name in data_files)
             contents = archive.extractfile(prefix + name).read()
             manifest_entry = manifest["files"][name]

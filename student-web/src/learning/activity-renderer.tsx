@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import published from "../../../cases/catalog.json";
+import courseFiles from "virtual:course-files";
+import { practiceReturn } from "./practice-return";
 import { api } from "../contracts";
 import { orderedOptions } from "./assessment";
 import { AssessmentRenderer } from "./assessment-renderer";
@@ -41,7 +43,28 @@ export function LearningActivities({ pack, loadError, phase }: {
   return <ActivityRenderer key={pack.case_id + pack.content_version} pack={pack} phase={phase}/>;
 }
 
-function ActivityRenderer({ pack, phase }: { pack: LearningPackage; phase: Phase }) {
+export function IndependentExercise({ caseId, title }: { caseId: string; title: string }) {
+  const { pack, loadError } = useLearningPackage(caseId);
+  const independentItems = new Set(pack?.items.filter(item => item.assessment_role === "independent").map(item => item.id));
+  const exercise = pack?.activities.find(row => row.phase === "explain" && independentItems.has(row.content_ref));
+  const classroom = new URLSearchParams({ lesson: caseId });
+  const boundary = caseId === "double_auction" && new URLSearchParams(location.search).get("market") === "no-overlap";
+  if (boundary) classroom.set("market", "no-overlap");
+  const source = new URLSearchParams(location.hash.slice(1)).get("from");
+  const back = practiceReturn(source, location.origin, caseId, boundary, courseFiles.classroomUrl);
+  return <main id="main" tabIndex={-1} className="container app-page app-inner">
+    <h1>{title} · 独立练习</h1>
+    {loadError ? <p role="alert">本课练习读取失败，刷新可重试。</p> : !pack ? <p role="status">正在读取课程练习…</p> :
+      exercise ? <ActivityRenderer key={pack.case_id + pack.content_version} pack={pack} phase="explain" exercise={exercise}/> :
+        <p>这门课尚未发布独立练习。</p>}
+    {source && !back && <p>要接着写之前的课堂或笔记，请切回原来的浏览器标签页。</p>}
+    <div className="toolbar">{back ? <a href={back}>返回上一页</a>
+      : <a href={`/classroom/?${classroom}`}>返回本课实验</a>}
+      <a href={`/learn/${encodeURIComponent(caseId)}`}>继续原课堂</a></div>
+  </main>;
+}
+
+function ActivityRenderer({ pack, phase, exercise }: { pack: LearningPackage; phase: Phase; exercise?: Activity }) {
   const { activities, first } = phaseActivities(pack, phase);
   const [session, setSession] = useState<SessionState>();
   const [fallback, setFallback] = useState(() => emptySession(pack, "storage-unavailable"));
@@ -73,7 +96,7 @@ function ActivityRenderer({ pack, phase }: { pack: LearningPackage; phase: Phase
   }, [pack, demo]);
 
   const cursor = (session ?? fallback).phase_cursor[phase];
-  const activity = activities.find(row => row.id === cursor) ?? first;
+  const activity = exercise ?? activities.find(row => row.id === cursor) ?? first;
   const item = pack.items.find(row => row.id === activity?.content_ref);
   const feedback = showFeedback ? attempts.find(attempt => attempt.id === showFeedback && attempt.activity_id === activity?.id) : undefined;
   const options = item ? orderedOptions(item, session?.local_profile_id ?? "storage-unavailable") : [];
@@ -175,8 +198,11 @@ function ActivityRenderer({ pack, phase }: { pack: LearningPackage; phase: Phase
   const previous = activity ? { id: activity.id, state: feedback || status === "submitted" || status === "completed" ?
     "completed" as const : "skipped" as const } : undefined;
   const example = activities.find(row => row.id === activity?.remediation_activity_id);
-  const activeAttempt = [...attempts].reverse().find(attempt => attempt.activity_id === activity?.id);
-  const completed = cursor === "done";
+  const activeAttempt = [...attempts].reverse().find(attempt => attempt.activity_id === activity?.id &&
+    attempt.item_id === item?.id && attempt.item_version === item?.version && attempt.variant_id === item?.variant_id);
+  const restoredAttempt = exercise ? activeAttempt : undefined;
+  const displayedFeedback = feedback ?? restoredAttempt;
+  const completed = !exercise && cursor === "done";
   const state = session?.activity_states[activity?.id ?? ""];
   const next = activities.find(row => row.id === activity?.next_activity_id && !row.id.startsWith("em-"));
   const emergence = activities.find(row => row.id.startsWith("em-") && !session?.activity_states[row.id]);
@@ -197,26 +223,28 @@ function ActivityRenderer({ pack, phase }: { pack: LearningPackage; phase: Phase
     </>}
     {!completed && item && <>
       <p>{item.id.startsWith("em-") ? "跨尺度机制推理" : "独立教学练习 · 自编数据"}</p>
-      {session ? <AssessmentRenderer key={item.id} item={item} options={options} busy={busy} onSubmit={response => void submit(response)}/> :
+      {session ? <AssessmentRenderer key={item.id} item={item} options={options} busy={busy}
+        initialResponse={restoredAttempt?.response} onSubmit={response => void submit(response)}/> :
         <p>{item.prompt}</p>}
-      {feedback && <div className="education-feedback">
+      {displayedFeedback && <div className="education-feedback">
+        {!feedback && <p>这是上次提交时收到的反馈。</p>}
         <h3 ref={feedbackHeading} tabIndex={-1}>
-          {feedback.evaluation.result === "correct" ? "核对正确" : feedback.evaluation.result === "incorrect" ? "再核对这一步" :
-            feedback.evaluation.result === "unassessed" ? "已记录还不确定" : "已检查解释结构"}
+          {displayedFeedback.evaluation.result === "correct" ? "核对正确" : displayedFeedback.evaluation.result === "incorrect" ? "再核对这一步" :
+            displayedFeedback.evaluation.result === "unassessed" ? "已记录还不确定" : "已检查解释结构"}
         </h3>
-        {feedback.evaluation.field_results && <ul>{feedback.evaluation.field_results.map((correct, index) =>
+        {displayedFeedback.evaluation.field_results && <ul>{displayedFeedback.evaluation.field_results.map((correct, index) =>
           <li key={index}>{item.response_schema.fields?.[index]?.label ?? `第 ${index + 1} 步`} · {correct ? "正确" : "待核对"}</li>)}</ul>}
         <p>{item.feedback.explanation}</p>
-        <p>{evidenceLabels[feedback.evidence_class]}。</p>
+        <p>{evidenceLabels[displayedFeedback.evidence_class]}。</p>
       </div>}
       <p className="education-status" role="status">{shownHelp?.id === item.id ? shownHelp.text : undefined}</p>
       {!feedback && activeAttempt && <p>上次作答已保存 · {evidenceLabels[activeAttempt.evidence_class]}</p>}
       <div className="toolbar">
         <button type="button" disabled={busy} onClick={() => void hint(1)}>看提示</button>
         <button type="button" disabled={busy} onClick={() => void hint(3)}>看参考解</button>
-        {example && <button type="button" disabled={busy} onClick={() => void move(example, undefined, item)}>看完整例题</button>}
-        <button type="button" disabled={busy} onClick={() => void move(next, previous)}>
-          {state === "submitted" || feedback ? (next ? "下一练习" : "完成本阶段练习") : (next ? "跳过本题" : "跳过并返回课堂")}</button>
+        {!exercise && example && <button type="button" disabled={busy} onClick={() => void move(example, undefined, item)}>看完整例题</button>}
+        {!exercise && <button type="button" disabled={busy} onClick={() => void move(next, previous)}>
+          {state === "submitted" || feedback ? (next ? "下一练习" : "完成本阶段练习") : (next ? "跳过本题" : "跳过并返回课堂")}</button>}
       </div>
     </>}
     {(phase === "notebook" || completed) && <ul className="education-evidence">

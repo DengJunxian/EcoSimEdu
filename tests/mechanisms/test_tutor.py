@@ -36,6 +36,9 @@ def test_history_uses_course_sources_without_fetching():
     assert [(citation["url"], citation["supports"]) for citation in result["citations"]] == [
         (source["url"], source["supports"]) for source in case["sources"]
     ]
+    exposure = answer_tutor(case, "Roku 有多少钱存放在硅谷银行？")
+    assert [citation["source_id"] for citation in exposure["citations"]] == ["ROKU-8K-20230310"]
+    assert "4.87 亿美元" in exposure["answer"] and "26%" in exposure["answer"]
     one_source = answer_tutor(case, "S29的出处")
     assert case["background"] not in one_source["answer"]
     assert [citation["source_id"] for citation in one_source["citations"]] == ["S29"]

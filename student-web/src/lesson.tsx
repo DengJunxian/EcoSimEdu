@@ -1,3 +1,4 @@
+import { eventSummary } from "./cases/schelling/neighborhood";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ApiError, api, downloadJson } from "./contracts";
 import { catalog, CourseLinks } from "./catalog";
@@ -281,7 +282,7 @@ export function LessonApp({ caseId }: { caseId: string }) {
                 const source = Object.values(runs).find(run => run.run_id === item.run_id);
                 const event = source?.result.events[item.seq];
                 return <li key={`${item.run_id}/${item.seq}`}>{course.scenarios.find(s => s.id === source?.scenario_id)?.label}
-                  · 事件 {item.seq} · {event?.summary}
+                  · 事件 {item.seq} · {event && eventSummary(event, course.case_id)}
                   <button className="text-button" onClick={() => update({
                     evidence: study.evidence.filter(e => e !== item), complete: false,
                   })}>移除</button></li>;
@@ -295,7 +296,7 @@ export function LessonApp({ caseId }: { caseId: string }) {
                 {Object.values(runs).map(run => <optgroup key={run.scenario_id}
                   label={course.scenarios.find(s => s.id === run.scenario_id)?.label}>
                   {run.result.events.filter(event => course.evidence_types.includes(event.event_type)).map(event =>
-                    <option key={event.seq} value={`${run.scenario_id}/${event.seq}`}>事件 {event.seq} · {event.summary}</option>)}
+                    <option key={event.seq} value={`${run.scenario_id}/${event.seq}`}>事件 {event.seq} · {eventSummary(event, course.case_id)}</option>)}
                 </optgroup>)}
               </select></label>
               {noteKeys.map(key => <label key={key}>{noteNames[key]}

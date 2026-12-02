@@ -99,9 +99,10 @@ def test_schelling_grid_follows_resident_on_move_and_sparse_frame(local_app, chr
         expect(ledger).to_be_visible()
         ledger.get_by_role("button", name=changed, exact=True).press("Enter")
         expect(tracked).to_contain_text(f"已固定 {changed}")
-        page.get_by_role("button", name=f"引用 {changed} 的邻域变化", exact=True).press("Enter")
+        page.get_by_role("button", name=f"引用 {changed} 的邻域记录", exact=True).press("Enter")
+        expect(page.get_by_role("status").filter(has_text=f"已引用事件 {first['seq']}（{changed}）。")).to_be_visible()
         if target := os.environ.get("CIVITAS_UPGRADE_SCREENSHOTS"):
-            page.get_by_role("heading", name="追踪一位没搬家的邻居", exact=True).scroll_into_view_if_needed()
+            page.get_by_role("heading", name="原址和新址周围的居民", exact=True).scroll_into_view_if_needed()
             page.screenshot(path=str(Path(target) / f"schelling-observe-{width}.png"), full_page=True)
 
         # Passing a sparse frame through the real route exercises grid-based projection instead of cached entities.
@@ -141,6 +142,11 @@ def test_schelling_grid_follows_resident_on_move_and_sparse_frame(local_app, chr
         expect(repin).to_be_focused()
         repin.press("Enter")
         expect(unpin).to_be_focused()
+        timeline.fill("65")
+        ledger = page.get_by_role("table", name="事件 65 · 同组／已占邻居")
+        expect(ledger.get_by_role("row").filter(has_text="A095")).to_contain_text("成员相同")
+        expect(ledger.get_by_role("row").filter(has_text="A022")).to_contain_text("成员改变")
+        expect(page.locator(".schelling-changes")).to_contain_text("共有 11 户，其中 9 户的邻居成员改变")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert not outbound
         browser.close()

@@ -1,7 +1,7 @@
 import course from "../../cases/double_auction/case.json" with { type: "json" };
 import boundaries from "../../cases/boundaries.json" with { type: "json" };
 import opening from "./data/auction-opening.json" with { type: "json" };
-import type { Actor, Frame, Lesson, LessonEvent, Run } from "./lesson.ts";
+import { caseReading, type Actor, type ComparisonFrame, type Frame, type Lesson, type LessonEvent, type Run } from "./lesson.ts";
 
 type Side = "buy" | "sell";
 type Account = { side: Side; marginals: number[]; cash: number; goods: number; filled: number };
@@ -192,14 +192,16 @@ export function simulateAuction({ seed, choices, policy }: Parameters<Lesson["ru
     seed, frames, market, bid, fee: policy, ceiling, quotes };
 }
 
-export function roundEnds(run: Run): readonly Frame[] {
+export function roundEnds(run: Run): readonly ComparisonFrame[] {
   const frames = (run as AuctionRun).frames;
-  const aligned = [frames[0]];
+  let last = frames[0];
+  const aligned = [{ ...last, sourceTick: last.tick, timeLabel: "开盘" }];
   for (let round = 0; round < course.rounds; round++) {
-    const last = frames.filter(frame => frame.record.round === round).at(-1) ?? aligned.at(-1)!;
-    aligned.push({ ...last, tick: round + 1 });
+    last = frames.filter(frame => frame.record.round === round).at(-1) ?? last;
+    aligned.push({ ...last, tick: round + 1, sourceTick: last.tick, timeLabel: `第 ${round + 1} 轮末` });
   }
-  aligned.push({ ...frames.at(-1)!, tick: course.rounds + 1 });
+  const close = frames.at(-1)!;
+  aligned.push({ ...close, tick: course.rounds + 1, sourceTick: close.tick, timeLabel: "收盘" });
   return aligned;
 }
 
@@ -207,16 +209,17 @@ export function auctionLesson(boundary: boolean): Lesson {
   const value = course.player_value + (boundary ? boundarySpec.parameters.demand_shift : 0);
   return {
     title: boundary ? "买卖两边都报价，为什么没有成交？" : "你的报价会以什么价格成交？",
+    contentVersion: course.version,
     populationTitle: "二手教材市场的买家与卖家",
     role: {
       title: "你 · 二手教材买家 B01",
-      perspective: "你只买一本教材。报出你愿意接受的最高成交价。这张单会保留到成交或收盘。",
+      perspective: "1956 年，Vernon Smith 在普渡大学的课堂里让学生扮演买卖双方。每人只知道自己的估值或成本。现在轮到你买一本教材，你愿意出到什么价？",
       facts: [{ label: "这本书对你的价值", value: `${value} 代币` },
         { label: "你手里的现金", value: `${course.initial_cash} 代币` }],
-      timeline: [{ label: "提交限价" }, { label: "等待或成交", highlighted: true }, { label: "收盘撤单" }],
+      timeline: [{ label: "提交限价" }, { label: "等待撮合", highlighted: true }, { label: "查成交或撤单" }],
     },
-    source: { kind: "documented_case", note: "参考 Vernon L. Smith 的双向拍卖实验。人物、数值和订单均由本课模型生成。",
-      references: course.sources },
+    ...caseReading(course, "二手教材、角色、报价和成交记录由本课模型生成。"),
+    observationPrompt: "在画布上选买家 B01，单步跟踪你的限价单。它何时进入订单簿？什么样的卖价才能与它成交？",
     decisions: [
       { prompt: "你愿意报出多少？", amount: { label: "开局限价", min: 1, max: value,
         suggested: boundary ? boundarySpec.bid : course.preset_bid, unit: "代币" } },
@@ -239,7 +242,7 @@ export function auctionLesson(boundary: boolean): Lesson {
     },
     bridge: { minTick: 3, metrics: ["best_bid", "best_ask", "volume"], chartMetric: "price",
       rule: "价格优先，同价先到优先。交叉时用已经在簿的订单定价。",
-      prompt: "播放到关键事件，核对造成变化的报价。成交以后，下一张自动报价可以引用刚成交的价格。",
+      prompt: "跟着公开报价看市场如何定价。有成交时找出相遇的两张单，再找后来引用该成交价的报价。如果一直没有成交，哪两项报价仍能观察到？",
       closeLabel: "快进到收盘" },
     tickUnit: "event",
     policy: { label: "每件成交时每方缴费", min: 0, max: paidFee, step: paidFee, baseline: 0, unit: "代币",

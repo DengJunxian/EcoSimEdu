@@ -528,6 +528,7 @@ const importCourse = catalog.find(course => path === `/cases/${course.case_id}`)
 const fieldCase = path.startsWith("/learn/") ? path.slice(7) : "";
 const AuctionLesson = lazy(() => import("./cases/auction/auction-lesson").then(module => ({ default: module.AuctionLesson })));
 const FlagshipLesson = lazy(() => import("./learning/flagship-lesson").then(module => ({ default: module.FlagshipLesson })));
+const IndependentExercise = lazy(() => import("./learning/activity-renderer").then(module => ({ default: module.IndependentExercise })));
 const MultiRolePage = lazy(() => import("./experiments/multi-role").then(module => ({ default: module.MultiRolePage })));
 const ParameterLab = lazy(() => import("./experiments/parameter-lab").then(module => ({ default: module.ParameterLab })));
 const SvbPanel = lazy(() => import("./cases/svb/svb-panel").then(module => ({ default: module.SvbPanel })));
@@ -606,6 +607,8 @@ function Page() {
       : path === "/teach" ? <TeachingPage caseId={query.get("case") ?? ""}/>
       : path === "/concepts" || path.startsWith("/concepts/") ? <ConceptPage conceptId={path.split("/")[2] ?? ""}/>
       : importCourse ? <CasePage course={importCourse}/>
+      : query.get("activity") === "independent" && (fieldCase === "double_auction" || fieldCourse)
+        ? <IndependentExercise caseId={fieldCase} title={fieldCourse?.title ?? lesson.title}/>
       : path === "/learn/double_auction" ? <AuctionLesson/>
       : isFieldFlagship(fieldCase) ? <FlagshipLesson caseId={fieldCase} {...classroomPanels[fieldCase]}/>
       : <main id="main" tabIndex={-1} className="container course-home"><h1>页面不可用</h1><a href="/cases">返回案例库</a></main>}

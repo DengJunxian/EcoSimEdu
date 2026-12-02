@@ -28,8 +28,9 @@ export function hasClassroom(id: string | null): id is keyof typeof classrooms {
   return id !== null && Object.hasOwn(classrooms, id);
 }
 
-export function studentOrigin(config?: string): string {
-  const local = "http://127.0.0.1:8877";
+export function studentOrigin(config?: string, page = globalThis.location): string {
+  const local = page?.pathname === "/classroom/" && ["http:", "https:"].includes(page.protocol)
+    ? page.origin : "http://127.0.0.1:8877";
   if (!config) return local;
   try {
     const url = new URL(config);

@@ -1,0 +1,12 @@
+.brand.lab-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .54rem;
+  min-height: 44px;
+  color: var(--dark);
+  font: 700 1.49rem/1 Georgia, "Times New Roman", serif;
+  letter-spacing: -.035em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.lab-brand img { width: 1.22em; height: 1.22em; flex: none; }

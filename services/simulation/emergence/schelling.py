@@ -8,6 +8,20 @@ METRICS = {"similarity": "同类邻接率", "satisfied": "居民满意率"}
 ROLE_ACTOR = "A001"
 
 
+def relocation_summary(event):
+    if event["event_type"] not in MOVES:
+        return event["summary"]
+    mover = event["actor_id"]
+    before, after = event["before"], event["after"]
+    description = f"{mover} 搬迁。同组／已占邻居 {before[0]}/{before[1]} → {after[0]}/{after[1]}。"
+    rows = event.get("changed_neighbors")
+    if rows is None:
+        return description + "原址和新址周围的邻居记录缺失。"
+    # Only the mover can enter or leave a stationary household's neighborhood in this event.
+    changed = sum(row["before"][1] != row["after"][1] for row in rows)
+    return description + f"原址或新址周围共有 {len(rows)} 户，其中 {changed} 户的邻居成员改变。"
+
+
 def grid_metrics(frame, threshold):
     grid = frame.get("grid")
     if not grid:
@@ -52,7 +66,7 @@ def trace(run, seq, as_of_seq, metric_id, perspective, actor=None):
         return EmergenceTrace(**identity, evidence_level="partial", nodes=personal, edges=[],
                               notes=["居民镜头展示 A001 自己的邻域和阈值状态。"])
     relocation = event["event_type"] in MOVES
-    nodes = [TraceNode(id="event", kind="event", label=event["summary"], source_refs=[ref]), *personal]
+    nodes = [TraceNode(id="event", kind="event", label=relocation_summary(event), source_refs=[ref]), *personal]
     edges = []
     notes = []
     if relocation:
@@ -63,11 +77,12 @@ def trace(run, seq, as_of_seq, metric_id, perspective, actor=None):
         edges.append(TraceEdge(source="mover", target="event", kind="model_rule" if automatic else "observed_transition",
                                label=("原址未达阈值，迁入使其达到阈值的可用空位。" if automatic
                                       else "学生选择迁入预留空位。"), source_refs=[ref]))
-        for change in event["changed_neighbors"]:
+        for change in event.get("changed_neighbors", []):
             actor = change["actor"]
             related = source_ref(run, event, actor)
+            membership = "改变" if change["before"][1] != change["after"][1] else "保持不变"
             nodes.append(TraceNode(id=actor, kind="relation", actor_id=actor,
-                                   label=f"{actor} 的邻居集合受到影响", source_refs=[related]))
+                                   label=f"{actor} 的邻居成员{membership}", source_refs=[related]))
             edges.append(TraceEdge(source="event", target=actor, kind="observed_transition",
                                    label="本次搬迁记录了前后邻域", source_refs=[related]))
     else:

@@ -178,6 +178,36 @@
     },
     {
       "case_id": "svb_run",
+      "course_url": "https://www.sec.gov/Archives/edgar/data/1428439/000142843923000010/wk-20230310.htm",
+      "source_id": "ROKU-8K-20230310",
+      "title": "Roku, Inc., Form 8-K, Item 8.01 Other Events",
+      "creator": "Roku, Inc.",
+      "published": "2023-03-10",
+      "checked_at": "2026-12-02",
+      "date_note": "SEC EDGAR 登记的提交日与报告日均为 2023 年 3 月 10 日。",
+      "edition": "SEC Accession No. 0001428439-23-000010",
+      "examined_url": "https://www.sec.gov/Archives/edgar/data/1428439/000142843923000010/wk-20230310.htm",
+      "access": "original_full_text",
+      "access_note": "核对 8-K 正文第 8.01 项、签署页及 EDGAR 提交日。",
+      "locator": "Item 8.01 Other Events，Roku 披露截至 2023 年 3 月 10 日现金及现金等价物的段落",
+      "support": "Roku 在硅谷银行存放约 4.87 亿美元，占公司当日现金及现金等价物约 26%。",
+      "limits": "公司在一个时点披露余额与占比。D01 的工资款、提款申请与到账均为模型记录。",
+      "rights": {
+        "status": "unconfirmed",
+        "detail": "发行人向 SEC 提交的公开文件。课内转述披露数值并链接原文。",
+        "evidence_url": "https://www.sec.gov/Archives/edgar/data/1428439/0001428439-23-000010-index.html"
+      },
+      "underlying_external_data": {
+        "acquisition": "not_acquired",
+        "version": null,
+        "license_status": "unconfirmed",
+        "distribution": "not_included"
+      },
+      "course_distribution": "link_and_paraphrase",
+      "examined_file_sha256": null
+    },
+    {
+      "case_id": "svb_run",
       "course_url": "https://knowledge.uchicago.edu/records/3sa4m-hvw53",
       "source_id": "S29",
       "title": "Bank Runs, Deposit Insurance, and Liquidity",

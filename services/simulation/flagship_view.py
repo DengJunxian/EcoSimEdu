@@ -57,6 +57,13 @@ def project_flagship(run, tick=0, *, review=False):
         from .cooperation_view import cascade_visibility
 
         return cascade_visibility(view)
+    if case_id == "schelling_segregation":
+        from .emergence.schelling import MOVES, relocation_summary
+
+        view["events"] = [
+            {**record, "summary": relocation_summary(record)} if record["event_type"] in MOVES else record
+            for record in view["events"]
+        ]
     if case_id == "lemons_market" and review and not view["closed"]:
         view["events"] = [
             {key: value for key, value in record.items() if key not in {"transactions", "status", "summary"}}

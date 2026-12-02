@@ -13,7 +13,11 @@ npm --prefix frontend run build
 npm --prefix frontend run preview -- --port 8878 --strictPort
 ```
 
-浏览器打开 [课程地图](http://127.0.0.1:8878/)。地图本身与新四阶课只需要静态服务。历史笔记与原课堂入口默认指向 `http://127.0.0.1:8877`。保留原服务的来源可以读到该浏览器中已有的学习记录。若旧服务使用 8776 端口，在构建时设置 `VITE_LEGACY_ORIGIN=http://127.0.0.1:8776`。
+浏览器打开[独立课程地图](http://127.0.0.1:8878/)。已有该地址的笔记与进度可在原地址继续使用。独立课堂的扩展练习、历史记录与模型设置默认指向 `http://127.0.0.1:8877`，构建时可用 `VITE_LEGACY_ORIGIN` 指定其他地址。
+
+独立练习可返回原课堂或原笔记。若课程地图和练习部署在不同的非本机站点，在构建 `student-web` 时用 `CIVITAS_CLASSROOM_URL` 指定课程地图完整入口，例如 `https://courses.example.edu/classroom/`。返回链接仅接受这个入口的课程与笔记地址。
+
+也可用[学生实验室的同源启动方式](../STUDENT_LAB.md)。完成以上生产构建后再执行 `npm --prefix student-web run build`，在学生服务首页选择「进入渐进课堂」。课程地图位于 `/classroom/`，扩展练习与配置默认使用当前服务地址。浏览器按来源保存学习记录，在已有进度的地址继续可读到原有记录。
 
 用项目现有 Python Playwright 环境复跑课程地图和两种宽度的新四阶课堂。
 
@@ -57,7 +61,7 @@ npm --prefix frontend run preview -- --port 8878 --strictPort
 
 课堂复用[原案例定义](../cases/svb_run/case.json)的规则和历史来源。[开局资产](src/data/svb-opening.json)只保存原 Python 教学引擎在种子 20230309 下生成的 60 名合成储户和集中观察网络。`svb_parity` 每次从旧引擎重新生成开局进行核对。[浏览器内核](src/svb.ts)现场计算每轮的申请、支持借款、证券急售、按序结算和轮末账表，保留独立的 `svb/browser-v1` 运行身份。画布每页显示 30 位储户，宏观值汇总全部 60 位。时间轴以教学轮次为单位，每轮内可逐项查阅申请与到账事件。
 
-政策选项将价值 400 的证券在冲击前改持现金，初始资产总额、存款和权益相同。这一改动同时改变即期现金和重估敞口。对照固定种子、观察网络和入场决策，并比较第 20 轮末的待付金额。初始预测、模型规则、算术恒等式和同种子配对差异各有可见标识。课内人数、金额、阶段和政策效果均为模型结果。历史来源可在 Stage 1 查阅。[美联储监管复盘](https://www.federalreserve.gov/publications/2023-April-SVB-Executive-Summary.htm) · [2023 年 3 月 12 日三机构联合声明](https://www.federalreserve.gov/newsevents/pressreleases/monetary20230312b.htm)
+政策选项将价值 400 的证券在冲击前改持现金，初始资产总额、存款和权益相同。这一改动同时改变即期现金和重估敞口。对照固定种子、观察网络和入场决策，并比较第 20 轮末的待付金额。初始预测、模型规则、算术恒等式和同种子配对差异各有可见标识。开场可以查阅 Roku 当日公布的真实存款余额，再以模型企业 D01 的身份决定何时提款。D01 的账目、消息和政策效果由仿真计算。[Roku 当日 8-K](https://www.sec.gov/Archives/edgar/data/1428439/000142843923000010/wk-20230310.htm) · [美联储监管复盘](https://www.federalreserve.gov/publications/2023-April-SVB-Executive-Summary.htm) · [2023 年 3 月 12 日三机构联合声明](https://www.federalreserve.gov/newsevents/pressreleases/monetary20230312b.htm)
 
 金融价格与涨跌幅使用红涨绿跌，并配有数值和符号。首屏展示具体角色与首个决策，宏观曲线按阶段加载。Step 3 将学校匹配接在双向拍卖后，将碳配额市场接在公共品博弈或公地治理后。其余十课的浏览器内核与学科验收见[迁移与验收清单](MIGRATION.md)。
 

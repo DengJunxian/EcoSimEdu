@@ -42,16 +42,15 @@ def _lesson_reply(case, step, answer=None):
                      {"kind": "lesson", "label": lesson["title"], "lesson_id": step})
 
 
-def _source_reply(case, question):
+def _source_reply(case, question, matched):
     sources = case["sources"]
-    if any(cue in question for cue in ("出处", "来源", "原文", "文献", "报告")):
+    asks_for_sources = any(cue in question for cue in ("出处", "来源", "原文", "文献", "报告"))
+    if asks_for_sources:
         requested = set(SOURCE_NUMBER.findall(question))
         if requested - {_normalize(source["id"]) for source in sources}:
             return _response("insufficient", "当前课程没有登记所指定的来源。可在课程资料中核对来源编号。")
-    matched = [source for source in sources
-               if _id_mentioned(source["id"], question) or _normalize(source["title"]) in question]
-    selected = matched or sources
-    answer = "本课资料记录了这些来源的支持范围。" if matched else case["background"]
+    selected = matched or [source for source in sources if asks_for_sources or not source.get("subject")]
+    answer = " ".join(source["supports"] for source in matched) if matched else case["background"]
     return _response(
         "history", answer,
         *({"kind": "source", "label": source["title"], "url": source["url"],
@@ -126,11 +125,13 @@ def answer_tutor(case, question, run=None, tick=None, *, reveal_until=None):
             and not any(cue in question for cue in ("实验", "模型", "模拟"))):
         return _response("insufficient", "本课运行记录为教学模拟，当前行情需要独立的行情来源。")
     about_trace = any(cue in question for cue in TRACE_CUES)
+    matched_sources = [source for source in case["sources"]
+                       if _id_mentioned(source["id"], question) or _normalize(source["title"]) in question
+                       or (source.get("subject") and _id_mentioned(source["subject"], question))]
     if (any(cue in question for cue in HISTORICAL_CUES)
             or ("来源" in question and not about_trace)
-            or any(_id_mentioned(source["id"], question) or _normalize(source["title"]) in question
-                   for source in case["sources"])):
-        return _source_reply(case, question)
+            or matched_sources):
+        return _source_reply(case, question, matched_sources)
 
     compact = "".join(question.split())
     glossary = sorted(case["glossary"], key=lambda item: -len(item["term"]))

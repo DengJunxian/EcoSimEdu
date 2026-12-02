@@ -61,6 +61,7 @@
       "source_ids": [
         "S01",
         "SVB-RESOLUTION",
+        "ROKU-8K-20230310",
         "S29"
       ],
       "seed": 20230309,
@@ -529,8 +530,8 @@
       "grain": "每课一份定义",
       "method": "项目编写的教学文案、动作、规则参数和固定种子",
       "verify": "python -m scripts.check_lesson_catalog --milestone m3",
-      "bytes": 6873,
-      "sha256": "623d3582ca494507cd5781ef7c01a96a94ccd384c349c465450869e37e713f1c",
+      "bytes": 7311,
+      "sha256": "a89bb7850d048281c759e1ef7c2cda857327460b40929f60fb8b28306ef76c76",
       "distribution": "included_in_local_teaching_package",
       "license_status": "project_public_license_unconfirmed"
     },

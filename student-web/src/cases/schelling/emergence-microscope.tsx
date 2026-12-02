@@ -1,3 +1,4 @@
+import { neighborhoodScope } from "../../../../cases/schelling_segregation/neighborhood-evidence";
 import { useEffect, useId, useRef, useState } from "react";
 import { eventHref } from "../../contracts";
 import { TraceLenses, useTrace, type Perspective } from "../../emergence/trace-view";
@@ -119,7 +120,7 @@ export function EmergenceMicroscope({ view, course, pinned, seek, cite, evidence
           typeof event.actor_id === "string" && Array.isArray(event.before) && Array.isArray(event.after) ? <>
           <p>{event.actor_id} 从{coordinates(event.origin, size)}搬到{coordinates(event.destination, size)}。
             同组／已占邻居从 {event.before?.join("/")} 变为 {event.after?.join("/")}。</p>
-          <p>{event.changed_neighbors?.length ?? 0} 位邻居的关系受到影响。
+          <p>{neighborhoodScope(event.changed_neighbors)}
             {!!event.changed_neighbors?.length && <a href="#schelling-neighbors">在邻域表选一位继续追踪</a>}</p>
           {rule && <p><strong>{rule.kind === "model_rule" ? "模型规则" : "已记录的学生行动"}</strong> · {rule.label}</p>}
           <div className="toolbar">
@@ -137,8 +138,8 @@ export function EmergenceMicroscope({ view, course, pinned, seek, cite, evidence
                   source_refs: [sourceRef(view, event)],
                   response: { 区间: reverse.interval!.join("–"), 住户: pinned, 指标: selectedMetric },
                 });
-                setCheck({ key: checkKey, message: matchedNeighbor ? "反查成立。所选住户在这次搬迁的受影响邻居中。" :
-                  "所选住户未出现在这次搬迁的受影响邻居中。请用邻域记录复核。" });
+                setCheck({ key: checkKey, message: matchedNeighbor ? "反查成立。所选住户在这次搬迁的原址或新址周围，可核对其前后邻居。" :
+                  "所选住户未列在原址或新址周围的邻居记录中。" });
               } catch { setCheck({ key: checkKey, message: "本机未能保存本次核对。请重试。" }); }
               finally { setChecking(false); }
             }}>核对我的区间反查</button>
@@ -205,7 +206,7 @@ export function EmergenceMicroscope({ view, course, pinned, seek, cite, evidence
           </div>
           {!!intervalMoves.length && <div className="table-scroll"><table>
               <caption>区间内的搬迁</caption>
-              <thead><tr><th scope="col">事件与迁居者</th><th scope="col">同组／已占邻居</th><th scope="col">受影响邻居</th></tr></thead>
+              <thead><tr><th scope="col">事件与迁居者</th><th scope="col">同组／已占邻居</th><th scope="col">原址或新址周围户数</th></tr></thead>
               <tbody>{intervalMoves.map(row => <tr key={row.seq}>
                 <th scope="row"><button type="button" className="text-button"
                   onClick={() => locate(row.tick, selectedMetric, interval)}>事件 {row.seq} · {String(row.actor_id ?? "缺失")}</button></th>

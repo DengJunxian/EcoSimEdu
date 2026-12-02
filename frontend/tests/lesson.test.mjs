@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { nextStageReady, peak, relatedActors, startLesson, transition } from "../src/lesson.ts";
+import { differenceUnit, nextLessonStep, nextStageReady, peak, relatedActors, startLesson, transition } from "../src/lesson.ts";
 import { toolLibrary as lesson } from "../src/tool-library.ts";
+import { beginnerTerms } from "../src/models/beginner-terms.ts";
+import catalog from "../../cases/catalog.json" with { type: "json" };
 
 function advance(state, ...commands) {
   return commands.reduce((current, command) => transition(lesson, current, command), state);
@@ -9,6 +11,21 @@ function advance(state, ...commands) {
 
 const nextStage = { type: "next-stage" };
 const step = { type: "step" };
+
+test("each published lesson offers two distinct beginner terms with worked examples", () => {
+  assert.deepEqual(Object.keys(beginnerTerms).sort(), [...catalog].sort());
+  for (const terms of Object.values(beginnerTerms)) {
+    assert.equal(terms.length, 2);
+    assert.notEqual(terms[0][0], terms[1][0]);
+    for (const term of terms) assert.ok(term.length === 3 && term.every(part => part.trim()));
+  }
+});
+
+test("differences between percentages use percentage points", () => {
+  assert.equal(differenceUnit({ unit: "%" }), "个百分点");
+  assert.equal(differenceUnit({ unit: "代币" }), "代币");
+  assert.equal(differenceUnit({ unit: "" }), "");
+});
 
 function enterInspector() {
   return advance(startLesson(lesson),
@@ -18,6 +35,32 @@ function enterInspector() {
 function enterBridge() {
   return advance(enterInspector(), { type: "select", actorId: "N01" }, step, nextStage);
 }
+
+test("the next action follows the actual unlock condition in either observation order", () => {
+  const needed = state => nextLessonStep(lesson, state);
+  assert.equal(needed(startLesson(lesson)), "answer");
+  const inspect = enterInspector();
+  assert.equal(needed(inspect), "select-actor");
+  const selected = { type: "select", actorId: "N01" };
+  assert.equal(needed(advance(inspect, selected)), "first-step");
+  assert.equal(needed(advance(inspect, step)), "select-actor");
+  assert.equal(needed(advance(inspect, step, { type: "back" }, selected)), "advance");
+
+  const bridge = enterBridge();
+  assert.equal(needed(bridge), "watch");
+  const turn = advance(bridge, step);
+  assert.equal(needed(turn), "after-turn");
+  assert.equal(needed(advance(turn, { type: "back" })), "watch");
+  assert.equal(needed(advance(turn, step, { type: "back" })), "advance");
+
+  const experiment = advance(turn, step, nextStage);
+  assert.equal(needed(experiment), "change-policy");
+  const changed = advance(experiment, { type: "policy", value: 4 });
+  assert.equal(needed(changed), "predict");
+  const predicted = advance(changed, { type: "predict", value: "same" });
+  assert.equal(needed(predicted), "compare");
+  assert.equal(needed(advance(predicted, { type: "compare" })), "finished");
+});
 
 test("only the current lesson stage can disclose another view", () => {
   const fresh = startLesson(lesson);

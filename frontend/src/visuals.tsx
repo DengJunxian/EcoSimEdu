@@ -1,18 +1,19 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Actor, Command, Frame, Lesson, Session } from "./lesson.ts";
-import { frameLabel, relatedActors } from "./lesson.ts";
+import { actorEvents as eventsForActor, frameLabel, relatedActors } from "./lesson.ts";
 
-export function RoleView({ role }: Pick<Lesson, "role">) {
-  return <section className="role-view canvas-panel">
-    <h2>{role.title}</h2>
-    <svg viewBox="0 0 360 134" role="img" aria-label={role.timeline.map(item => item.label).join("，")}>
-      <path d="M56 58H304" fill="none" stroke="#85a298" strokeWidth="2"/>
-      {role.timeline.map((item, index) => <g key={item.label} transform={`translate(${56 + index * 248 / Math.max(1, role.timeline.length - 1)} 58)`}>
-        <circle r="16" fill={item.highlighted ? "#f4c16a" : "#15413b"} stroke="#a7c6ba" strokeWidth="2"/>
-        <text y="5" textAnchor="middle" fill={item.highlighted ? "#132e2b" : "#f7f6ef"} fontSize="14">{index + 1}</text>
-        <text y="42" textAnchor="middle" fill="#e1ede5" fontSize="13">{item.label}</text>
-      </g>)}
-    </svg>
+export function RoleView({ role, children }: Pick<Lesson, "role"> & { children: ReactNode }) {
+  return <section className="role-view" aria-labelledby="role-title">
+    <div className="role-profile">
+      <h2 id="role-title">{role.title}</h2>
+      <dl className="fact-list role-facts" aria-label="你掌握的信息">
+        {role.facts.map(fact => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
+      </dl>
+      <ol className="role-sequence" aria-label="角色行动顺序">
+        {role.timeline.map(item => <li key={item.label} className={item.highlighted ? "sequence-focus" : undefined}>{item.label}</li>)}
+      </ol>
+    </div>
+    <div className="role-decisions">{children}</div>
   </section>;
 }
 
@@ -20,14 +21,16 @@ export function MicroBoard({ lesson, frame, selected, metricId, select }: {
   lesson: Lesson; frame: Frame; selected?: string; metricId?: string; select: (id: string) => void;
 }) {
   const focused = metricId ? relatedActors(frame, metricId) : lesson.originalId && frame.tick ? relatedActors(frame) : [];
+  const focusLabel = metricId ? "指标变化相关个体" : "当前事件相关个体";
   const [view, setView] = useState<{ page: number; selected?: string }>({ page: 0 });
   const pageSize = 30;
   const pages = Math.ceil(frame.actors.length / pageSize);
   const selectedIndex = frame.actors.findIndex(actor => actor.id === selected);
   const page = selected !== view.selected && selectedIndex >= 0 ? Math.floor(selectedIndex / pageSize) : view.page;
   const actors = frame.actors.slice(page * pageSize, (page + 1) * pageSize);
-  const columns = Math.min(8, Math.ceil(Math.sqrt(actors.length * 1.5)));
+  const columns = Math.max(1, Math.min(6, Math.ceil(Math.sqrt(actors.length * 1.5))));
   const rows = Math.ceil(actors.length / columns);
+  const boardWidth = Math.max(280, columns * 54);
   return <section className="micro-view" aria-label="微观个体画布">
     <div className="canvas-heading"><h2>{lesson.populationTitle}</h2><span>{frameLabel(lesson.tickUnit, frame.tick)}</span></div>
     {frame.board && <NeighborhoodMap board={frame.board} lesson={lesson} selected={selected} focused={focused} select={select}/>}
@@ -46,14 +49,17 @@ export function MicroBoard({ lesson, frame, selected, metricId, select }: {
         {frame.actors.map(actor => <option key={actor.id} value={actor.id}>{actor.name}
           {focused.includes(actor.id) ? " · 当前事件相关" : ""}</option>)}
       </select></label>
-    </div> : <svg viewBox={`0 0 600 ${rows * 68 + 16}`} role="group" aria-label="选择任一位个体查看决策">
+    </div> : <svg viewBox={`0 0 ${boardWidth} ${rows * 52 + 8}`} role="group" aria-label="选择任一位个体查看决策">
       {actors.map((actor, index) => {
         const state = lesson.states[actor.state];
-        const spacing = 600 / columns;
-        return <g key={actor.id} role="button" tabIndex={0} aria-label={`${actor.name}，${state.label}`}
+        const spacing = boardWidth / columns;
+        const relevant = focused.includes(actor.id);
+        const name = actor.name.startsWith(actor.marker) ? actor.name : `${actor.marker} · ${actor.name}`;
+        const label = relevant ? `${name}，${state.label}，${focusLabel}` : `${name}，${state.label}`;
+        return <g key={actor.id} role="button" tabIndex={0} aria-label={label} data-actor-id={actor.id}
           aria-pressed={actor.id === selected}
-          className={`actor-node${focused.includes(actor.id) ? " actor-contributor" : ""}`}
-          transform={`translate(${(index % columns + .5) * spacing} ${42 + Math.floor(index / columns) * 68})`}
+          className={`actor-node${relevant ? " actor-contributor" : ""}`}
+          transform={`translate(${(index % columns + .5) * spacing} ${30 + Math.floor(index / columns) * 52})`}
           onClick={() => { setView({ page, selected: actor.id }); select(actor.id); }}
           onKeyDown={event => {
             if (event.key === "Enter" || event.key === " ") {
@@ -62,9 +68,10 @@ export function MicroBoard({ lesson, frame, selected, metricId, select }: {
               select(actor.id);
             }
           }}>
-          <circle className="actor-ring" r="27" fill="none" strokeWidth="2"/>
-          <circle className="actor-fill" r="21" fill={state.color}/>
-          <text y="5" textAnchor="middle" fill="#18302c" fontSize="13">{actor.marker}</text>
+          <title>{label}</title>
+          <circle className="actor-ring" r="23" fill="none" strokeWidth="2"/>
+          <circle className="actor-fill" r="19" fill={state.color}/>
+          <text y="4.5" textAnchor="middle" fill="#18302c" fontSize="13" fontWeight="600">{actor.marker}</text>
         </g>;
       })}
     </svg>}
@@ -72,8 +79,9 @@ export function MicroBoard({ lesson, frame, selected, metricId, select }: {
       {Object.values(lesson.states).map(state => <li key={state.label}>
         <span style={{ backgroundColor: state.color }} aria-hidden="true"/>{state.label}
       </li>)}
-      {!!focused.length && <li><span className="highlight-key" aria-hidden="true"/>{metricId ? "指标变化相关个体" : "当前事件相关个体"}</li>}
+      {!!focused.length && <li><span className="highlight-key" aria-hidden="true"/>{focusLabel}</li>}
     </ul>
+    {selectedIndex >= 0 && <a className="inspector-jump" href="#actor-inspector">查看 {selected} 的行动依据</a>}
   </section>;
 }
 
@@ -99,14 +107,13 @@ function NeighborhoodMap({ board, lesson, selected, focused, select }: {
 export function Inspector({ actor, stateName, frame, tickUnit, metricId, locate }: {
   actor: Actor; stateName: string; frame: Frame; tickUnit?: Lesson["tickUnit"]; metricId?: string; locate?: (tick: number, metricId: string, actorId?: string) => void;
 }) {
-  const actorEvents = frame.events.filter(event => event.actorId === actor.id || event.counterpartyId === actor.id ||
-    event.participants?.includes(actor.id));
+  const actorEvents = eventsForActor(frame, actor.id);
   const prior = actorEvents.find(event => event.priorSignal)?.priorSignal ?? actor.priorSignal;
   const origins = actorEvents.find(event => event.observed?.length)?.observed ?? [];
   const generic = !!frame.events[0]?.participants;
   const sources = [...new Map(actorEvents.flatMap(event => event.sourceEvents ?? [])
     .map(source => [source.tick, source])).values()];
-  return <aside className="inspector" aria-label="个体决策透视">
+  return <aside className="inspector" id="actor-inspector" tabIndex={-1} aria-label="个体决策透视">
     <h2>{actor.name}</h2>
     <dl className="fact-list">
       <div><dt>当前状态</dt><dd>{stateName}</dd></div>
@@ -138,9 +145,9 @@ export function Inspector({ actor, stateName, frame, tickUnit, metricId, locate 
 export function Timeline({ session, send }: { session: Session; send: (command: Command) => void }) {
   const finished = session.cursor >= (session.run?.frames.length ?? 1) - 1;
   return <div className="timeline" role="group" aria-label="时间轴">
-    <button onClick={() => send({ type: "play" })} disabled={session.playing || finished}>播放</button>
+    <button data-replay-play onClick={() => send({ type: "play" })} disabled={session.playing || finished}>播放</button>
     <button onClick={() => send({ type: "pause" })} disabled={!session.playing}>暂停</button>
-    <button onClick={() => send({ type: "step" })} disabled={finished}>单步前进</button>
+    <button data-replay-step onClick={() => send({ type: "step" })} disabled={finished}>单步前进</button>
     <button onClick={() => send({ type: "reset" })} disabled={session.cursor === 0 && !session.playing}>重置</button>
   </div>;
 }

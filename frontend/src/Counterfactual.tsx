@@ -1,5 +1,6 @@
-import { lazy, Suspense } from "react";
-import { displayNumber, outcome, outcomeLabel, peak, type Command, type Lesson, type Session, type Trend } from "./lesson.ts";
+import { lazy, Suspense, useEffect, useRef } from "react";
+import { differenceUnit, displayNumber, outcome, outcomeLabel, peak, type Command, type Lesson, type Session, type Trend } from "./lesson.ts";
+import { pairedReadings } from "./run-evidence.ts";
 
 const MetricChart = lazy(() => import("./MetricChart"));
 
@@ -12,6 +13,7 @@ export function PredictionCard({ lesson, session, send }: {
   const locked = !!session.comparison;
   const changed = session.policy !== policy.baseline;
   return <section className="decision-card" aria-label="预测后运行">
+    {!locked && <p>刚才按原规则得到的结果叫作「基线」。现在保留原来的角色和你的入场决定，只改下面这项条件。改变条件叫作「干预」，采用新规则的一组也叫「政策组」。先猜结果，再运行一次。</p>}
     <label htmlFor="policy" className="policy-label">{policy.label}<strong>{policy.labels?.[session.policy] ?? `${session.policy} ${policy.unit}`}</strong></label>
     <input id="policy" type="range" min={policy.min} max={policy.max} step={policy.step ?? 1} value={session.policy}
       aria-valuetext={policy.labels?.[session.policy]} disabled={locked} onChange={event => send({ type: "policy", value: Number(event.target.value) })}/>
@@ -26,17 +28,23 @@ export function PredictionCard({ lesson, session, send }: {
     {!locked && <button className="primary" disabled={!session.prediction}
       onClick={() => send({ type: "compare" })}>运行并验证</button>}
     {locked && <button onClick={() => send({ type: "new-comparison" })}>再做一组对照</button>}
-    <p className="small" role="status">{locked ? "已完成同种子对照。原预测保留在本次结果中。" : ""}</p>
+    <p className="small" role="status">{locked ? "两组运行已完成，结果中保留了你的原预测。" : ""}</p>
   </section>;
 }
 
 export function ComparisonView({ lesson, session }: { lesson: Lesson; session: Session }) {
   const baseline = session.run;
   const policy = session.comparison;
+  const resultTitle = useRef<HTMLHeadingElement>(null);
+  const priorComparison = useRef(policy);
+  useEffect(() => {
+    if (policy && !priorComparison.current) resultTitle.current?.focus();
+    priorComparison.current = policy;
+  }, [policy]);
   const metric = lesson.metrics[0];
   if (!baseline || !policy) return <section className="canvas-panel pending-comparison">
-    <h2>比较相同条件下的两次运行</h2>
-    <p>先调整政策条件，然后预测{outcomeLabel(lesson)}会怎样变化。</p>
+    <h2>为什么用同一个随机种子？</h2>
+    <p>可以把种子看成抽签的起始编号。两组保留相同的参与者和你的入场决定。模型用到抽签时，也沿用同一套随机输入。改了规则以后，再看大家的行动会不会变。</p>
   </section>;
 
   const baselineValue = outcome(lesson, baseline);
@@ -44,19 +52,18 @@ export function ComparisonView({ lesson, session }: { lesson: Lesson; session: S
   const observed = baselineValue === null || policyValue === null ? null :
     Math.abs(policyValue - baselineValue) < 1e-10 ? "same" : policyValue < baselineValue ? "down" : "up";
   const scale = Math.max(1, peak(baseline, metric.id) ?? 0, peak(policy.run, metric.id) ?? 0);
-  const left = lesson.policy.project?.(baseline) ?? baseline.frames;
-  const right = lesson.policy.project?.(policy.run) ?? policy.run.frames;
-  return <section className="comparison" aria-label="反事实对照结果">
-    <h2>同种子运行结果</h2>
+  const { left, right, rows, firstDifference } = pairedReadings(lesson, baseline, policy.run);
+  return <section className="comparison" aria-labelledby="comparison-result-title">
+    <h2 id="comparison-result-title" ref={resultTitle} tabIndex={-1}>改规则后，结果怎样？</h2>
     <p>原预测：{predictions[policy.prediction]}。实际：{observed ? predictions[observed] : "无法比较"}。
-      {observed === null ? "至少一组的比较指标未定义。" :
-        policy.prediction === observed ? "结果与预测一致。" : "可对照两组曲线，看看差异从哪一轮开始。"}</p>
+      {observed === null ? "至少一组没有可用数值，要等两边都有数值才能算差额。" :
+        policy.prediction === observed ? "结果与预测一致。" : "结果与预测不同。"}</p>
     {lesson.policy.project && <p>{lesson.bridge?.comparisonAxis ?
-      `对齐口径 · ${lesson.bridge.comparisonAxis}。无对应观察值的时点留空。` : "按交易轮末对齐。横轴从开盘、各轮结束到收盘。"}</p>}
+      `按相同观察时点比较两组，依次看${lesson.bridge.comparisonAxis}。` : "按交易轮末对齐。横轴从开盘、各轮结束到收盘。"}</p>}
     <div className="comparison-grid">
       {[
-        { name: "无干预基线", amount: lesson.policy.baseline, value: baselineValue, run: baseline, frames: left },
-        { name: "引入政策", amount: policy.policy, value: policyValue, run: policy.run, frames: right },
+        { name: "按原规则", amount: lesson.policy.baseline, value: baselineValue, run: baseline, frames: left },
+        { name: "换规则后", amount: policy.policy, value: policyValue, run: policy.run, frames: right },
       ].map(item => <section key={item.name}>
         <h3>{item.name}</h3>
         <p>{lesson.policy.label} · {lesson.policy.labels?.[item.amount] ?? `${item.amount} ${lesson.policy.unit}`}</p>
@@ -68,17 +75,23 @@ export function ComparisonView({ lesson, session }: { lesson: Lesson; session: S
         </Suspense>
       </section>)}
     </div>
-    {lesson.policy.measure === "final" && <p>配对差异 · 种子 {baseline.seed}，保留同一组参与者与入场决策。
-      {baselineValue !== null && policyValue !== null && `干预组减基线 = ${displayNumber(policyValue - baselineValue)} ${metric.unit}。`}</p>}
+    {baselineValue !== null && policyValue !== null && <p>把两次实验的{outcomeLabel(lesson)}相减，用新规则的数值减去原规则的数值，
+      {displayNumber(policyValue)} − {displayNumber(baselineValue)} = <strong>{displayNumber(policyValue - baselineValue)} {differenceUnit(metric)}</strong>。
+      {observed === "same" ? "差值为零，两组在这项指标上相同。中间各步是否相同，可以再看曲线。" :
+        observed === "down" ? "负数表示换规则后的数值更低。" : "正数表示换规则后的数值更高。"}</p>}
+    {firstDifference && <p>在双方都有数值的观察点中，最早的差异出现在{firstDifference.timeLabel}。
+      此时的{metric.label}，按原规则为 {displayNumber(firstDifference.baselineValue)}，换规则后为 {displayNumber(firstDifference.policyValue)} {metric.unit}。</p>}
     <details className="trace-details">
-      <summary>按{lesson.tickUnit === "event" && !lesson.policy.project ? "事件" : "轮次"}查看两组{metric.label}</summary>
+      <summary>按{lesson.policy.project ? "对齐时点" : lesson.tickUnit === "event" ? "事件" : "轮次"}查看两组{metric.label}</summary>
+      {rows.some(row => row.baselineValue === null || row.policyValue === null) &&
+        <p>表中「未定义」表示该时点缺少可比较的数值。请选两组都有数值的行计算差额。</p>}
       <table>
-        <caption>{metric.label}（{metric.unit}）</caption>
-        <thead><tr><th scope="col">{lesson.tickUnit === "event" && !lesson.policy.project ? "事件序号" : "轮次"}</th><th scope="col">无干预基线</th><th scope="col">引入政策</th></tr></thead>
-        <tbody>{left.map(frame => <tr key={frame.tick}>
-          <th scope="row">{lesson.policy.project && frame.tick === 0 && !lesson.bridge?.comparisonAxis ? "开盘" :
-            lesson.policy.project && frame.tick === left.length - 1 && !lesson.bridge?.comparisonAxis ? "收盘" : frame.tick}</th><td>{displayNumber(frame.metrics[metric.id])}</td>
-          <td>{displayNumber(right.find(item => item.tick === frame.tick)?.metrics[metric.id])}</td>
+        <caption>{metric.label}{metric.unit && `（${metric.unit}）`} · 两组使用相同随机种子 {baseline.seed}</caption>
+        <thead><tr><th scope="col">观察时点</th><th scope="col">按原规则</th><th scope="col">换规则后</th></tr></thead>
+        <tbody>{rows.map(row => <tr key={row.time}>
+          <th scope="row">{row.timeLabel}</th>
+          <td>{displayNumber(row.baselineValue)}{lesson.policy.project && row.baselineTick !== null && <small> · 事件 {row.baselineTick}</small>}</td>
+          <td>{displayNumber(row.policyValue)}{lesson.policy.project && row.policyTick !== null && <small> · 事件 {row.policyTick}</small>}</td>
         </tr>)}</tbody>
       </table>
     </details>

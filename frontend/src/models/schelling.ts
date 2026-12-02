@@ -1,3 +1,4 @@
+import { membershipChanged, neighborhoodScope } from "../../../cases/schelling_segregation/neighborhood-evidence.ts";
 import opening from "../data/schelling-inputs.json" with { type: "json" };
 import { Recorder, profiles, roundEven, type Entity } from "./record.ts";
 
@@ -119,12 +120,12 @@ export function schelling(seed: number, action: string, scenario: string, thresh
     }));
     moves++;
     emit(student ? "student_move" : "move",
-      `${actor} 从${coordinates(origin)}搬到${coordinates(destination)}。同组邻居 ${before.join("/")} → ${after.join("/")}，影响 ${affected.length} 户的邻居集合。`,
+      `${actor} 从${coordinates(origin)}搬到${coordinates(destination)}。同组邻居 ${before.join("/")} → ${after.join("/")}。${neighborhoodScope(changed_neighbors)}`,
       period, [actor, ...affected], [origin, destination],
       { actor_id: actor, origin, destination, before, after, changed_neighbors, source: student ? "student" : "rule" },
-      moves === 1 ? "首次发生真实搬迁" : undefined,
+      moves === 1 ? "模型中首次搬迁" : undefined,
       changed_neighbors.map(row => ({ actorId: row.actor, deltas: {}, text:
-        `${row.actor} 的同组邻居 / 已占邻居 ${row.before.join("/")} → ${row.after.join("/")}` })));
+        `${row.actor} 的邻居成员${membershipChanged(row) ? "改变" : "保持不变"}，同组邻居 / 已占邻居 ${row.before.join("/")} → ${row.after.join("/")}` })));
   }
 
   const marked = [cells.get("A001")!, openingChoice];

@@ -22,6 +22,10 @@ export type Metric = {
   color: string;
 };
 
+export function differenceUnit(metric: Metric): string {
+  return metric.unit === "%" ? "个百分点" : metric.unit;
+}
+
 export type LessonEvent = {
   id: string;
   actorId?: string;
@@ -52,6 +56,8 @@ export type Run = {
   frames: readonly Frame[];
 };
 
+export type ComparisonFrame = Frame & { sourceTick: number | null; timeLabel: string };
+
 type Choice = { id: string; label: string; response: string };
 type Decision = { prompt: string } & ({ options: readonly Choice[] } |
   { amount: { label: string; min: number; max: number; suggested: number; unit: string } });
@@ -68,8 +74,8 @@ export type Lesson = {
   role: { title: string; perspective: string; facts: readonly { label: string; value: string }[];
     timeline: readonly { label: string; highlighted?: boolean }[] };
   populationTitle: string;
-  source: { kind: "illustrative" | "documented_case"; note: string;
-    references?: readonly { title: string; url: string }[] };
+  source: { kind: "illustrative" | "documented_case"; note: string; identity?: string; background?: string;
+    references?: readonly { title: string; url: string; supports?: string }[] };
   decisions: readonly Decision[];
   metrics: readonly [Metric, ...Metric[]];
   states: Readonly<Record<string, { label: string; color: string }>>;
@@ -79,12 +85,30 @@ export type Lesson = {
   priceMetric?: string;
   rangeLookup?: boolean;
   originalId?: string;
+  contentVersion?: string;
+  observationPrompt?: string;
+  transferPrompt?: string;
   explanationPrompt?: string;
   policy: { label: string; min: number; max: number; baseline: number; unit: string;
-    step?: number; describe?: string; labels?: Readonly<Record<number, string>>; measure?: "final"; project?: (run: Run) => readonly Frame[]; };
+    step?: number; describe?: string; labels?: Readonly<Record<number, string>>; measure?: "final"; project?: (run: Run) => readonly ComparisonFrame[]; };
   seed: number;
   run: (input: { seed: number; choices: readonly string[]; policy: number }) => Run;
 };
+
+export type CaseReading = {
+  identity_label: string;
+  background: string;
+  questions: { transfer: { prompt: string } };
+  sources: readonly { title: string; url: string; supports: string }[];
+};
+
+export function caseReading(definition: CaseReading, note: string): Pick<Lesson, "source" | "transferPrompt"> {
+  return {
+    source: { kind: "documented_case", identity: definition.identity_label, background: definition.background,
+      note, references: definition.sources },
+    transferPrompt: definition.questions.transfer.prompt,
+  };
+}
 
 type Comparison = { run: Run; policy: number; prediction: Trend };
 
@@ -96,6 +120,7 @@ export type Session = {
   focusedMetric?: string;
   cursor: number;
   revealed: number;
+  sourceOrigin?: number;
   playing: boolean;
   policy: number;
   prediction?: Trend;
@@ -107,7 +132,7 @@ export type Command =
   | { type: "next-stage" }
   | { type: "select"; actorId: string }
   | { type: "play" | "pause" | "step" | "back" | "reset" | "go-to-close" | "go-to-turn" }
-  | { type: "locate"; tick: number; metricId: string; actorId?: string }
+  | { type: "locate"; tick: number; metricId: string; actorId?: string; rememberOrigin?: true }
   | { type: "policy"; value: number }
   | { type: "predict"; value: Trend }
   | { type: "compare" | "new-comparison" };
@@ -117,13 +142,26 @@ export function startLesson(lesson: Lesson): Session {
     policy: lesson.policy.baseline };
 }
 
-export function nextStageReady(lesson: Lesson, session: Session): boolean {
-  if (session.stage === 1) return session.choices.length === lesson.decisions.length;
-  if (session.stage === 2) return !!session.selected && session.revealed > 0;
-  if (session.stage !== 3 || !session.run) return false;
+export function nextLessonStep(lesson: Lesson, session: Session) {
+  if (session.stage === 1) return session.choices.length === lesson.decisions.length ? "advance" : "answer";
+  if (session.stage === 2) {
+    if (!session.selected) return "select-actor";
+    return session.revealed > 0 ? "advance" : "first-step";
+  }
+  if (!session.run) return "unavailable";
+  if (session.stage === 4) {
+    if (session.comparison) return "finished";
+    if (session.policy === lesson.policy.baseline) return "change-policy";
+    return session.prediction ? "compare" : "predict";
+  }
   const turningTick = session.run.frames.find(frame => frame.turningPoint)?.tick ?? 0;
   const needed = Math.max(lesson.bridge?.minTick ?? 2, turningTick + 1);
-  return session.revealed >= Math.min(needed, session.run.frames.length - 1);
+  if (session.revealed >= Math.min(needed, session.run.frames.length - 1)) return "advance";
+  return session.run.frames[session.cursor]?.turningPoint ? "after-turn" : "watch";
+}
+
+export function nextStageReady(lesson: Lesson, session: Session): boolean {
+  return nextLessonStep(lesson, session) === "advance";
 }
 
 export function chartMetric(lesson: Lesson): Metric {
@@ -144,8 +182,14 @@ export function relatedActors(frame: Frame, metricId?: string): string[] {
       ? [...(event.participants ?? []), event.actorId, event.counterpartyId].filter((id): id is string => !!id) : []))];
 }
 
+export function actorEvents(frame: Frame, actorId: string): LessonEvent[] {
+  return frame.events.filter(event => event.actorId === actorId || event.counterpartyId === actorId ||
+    event.participants?.includes(actorId));
+}
+
 export function transition(lesson: Lesson, session: Session, command: Command): Session {
   const { stage, run, cursor } = session;
+  const { sourceOrigin: _sourceOrigin, ...afterSourceReview } = session;
   const replay = !!run && (stage === 2 || stage === 3);
   switch (command.type) {
     case "choose": {
@@ -158,7 +202,7 @@ export function transition(lesson: Lesson, session: Session, command: Command): 
       if (stage === 1) return { ...session, stage: 2,
         run: lesson.run({ seed: lesson.seed, choices: session.choices, policy: lesson.policy.baseline }) };
       if (stage === 2) return { ...session, stage: 3, cursor: 0, revealed: 0, playing: false };
-      return { ...session, stage: 4, playing: false };
+      return { ...afterSourceReview, stage: 4, playing: false };
     case "select":
       if (!replay || !run.frames[cursor].actors.some(actor => actor.id === command.actorId)) return session;
       return { ...session, selected: command.actorId };
@@ -170,26 +214,26 @@ export function transition(lesson: Lesson, session: Session, command: Command): 
       if (!replay || cursor >= run.frames.length - 1) return session;
       const next = run.frames[cursor + 1];
       const metric = stage === 3 && next.turningPoint ? chartMetric(lesson).id : undefined;
-      return { ...session, cursor: next.tick, revealed: Math.max(next.tick, session.revealed),
-        focusedMetric: metric ?? (lesson.originalId ? session.focusedMetric : undefined),
+      return { ...afterSourceReview, cursor: next.tick, revealed: Math.max(next.tick, session.revealed),
+        focusedMetric: metric ?? session.focusedMetric,
         selected: metric ? relatedActors(next, metric)[0] ?? session.selected : session.selected,
         playing: session.playing && next.tick < run.frames.length - 1 && !metric };
     }
     case "back":
-      return replay ? { ...session, cursor: Math.max(0, cursor - 1), playing: false, focusedMetric: lesson.originalId ? session.focusedMetric : undefined } : session;
+      return replay ? { ...afterSourceReview, cursor: Math.max(0, cursor - 1), playing: false } : session;
     case "reset":
-      return replay ? { ...session, cursor: 0, playing: false, focusedMetric: lesson.originalId ? session.focusedMetric : undefined } : session;
+      return replay ? { ...afterSourceReview, cursor: 0, playing: false } : session;
     case "go-to-turn": {
       const next = run?.frames.find(frame => frame.tick > cursor && frame.turningPoint);
       if (stage !== 3 || !next) return session;
       const metric = chartMetric(lesson).id;
-      return { ...session, cursor: next.tick, revealed: Math.max(next.tick, session.revealed),
+      return { ...afterSourceReview, cursor: next.tick, revealed: Math.max(next.tick, session.revealed),
         playing: false, focusedMetric: metric, selected: relatedActors(next, metric)[0] ?? session.selected };
     }
     case "go-to-close":
       return stage === 3 && run && lesson.bridge?.closeLabel ?
-        { ...session, cursor: run.frames.length - 1, revealed: run.frames.length - 1,
-          playing: false, focusedMetric: lesson.originalId ? session.focusedMetric : undefined } : session;
+        { ...afterSourceReview, cursor: run.frames.length - 1, revealed: run.frames.length - 1,
+          playing: false } : session;
     case "locate": {
       if (stage !== 3 || !run || !Number.isInteger(command.tick) || command.tick > session.revealed ||
           !run.frames[command.tick] || !lesson.metrics.some(metric => metric.id === command.metricId)) return session;
@@ -197,7 +241,8 @@ export function transition(lesson: Lesson, session: Session, command: Command): 
       const contributors = relatedActors(frame, command.metricId);
       const selected = command.actorId && relatedActors(frame).includes(command.actorId)
         ? command.actorId : contributors[0];
-      return { ...session, cursor: command.tick, playing: false, selected, focusedMetric: command.metricId };
+      const located = { ...afterSourceReview, cursor: command.tick, playing: false, selected, focusedMetric: command.metricId };
+      return command.rememberOrigin && command.tick < cursor ? { ...located, sourceOrigin: cursor } : located;
     }
     case "policy": {
       if (stage !== 4 || session.comparison || !Number.isInteger(command.value) ||
@@ -209,8 +254,7 @@ export function transition(lesson: Lesson, session: Session, command: Command): 
       return stage === 4 && !session.comparison && session.policy !== lesson.policy.baseline
         ? { ...session, prediction: command.value } : session;
     case "compare":
-      if (stage !== 4 || !run || !session.prediction || session.policy === lesson.policy.baseline ||
-          session.comparison) return session;
+      if (!run || !session.prediction || nextLessonStep(lesson, session) !== "compare") return session;
       return { ...session, comparison: { policy: session.policy, prediction: session.prediction,
         run: lesson.run({ seed: run.seed, choices: session.choices, policy: session.policy }) } };
     case "new-comparison":

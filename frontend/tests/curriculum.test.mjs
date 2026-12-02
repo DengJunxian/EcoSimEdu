@@ -17,7 +17,11 @@ test("all twelve registered cases appear once under four ordered paths", () => {
     const seen = new Set();
     for (const course of path.courses) {
       const entry = JSON.parse(readFileSync(new URL(`../../cases/${course.id}/case.json`, import.meta.url)));
+      const curriculum = JSON.parse(readFileSync(new URL(`../../cases/${course.id}/learning-v3.json`, import.meta.url)));
+      const outcomeConcepts = curriculum.outcomes.flatMap(outcome => outcome.concept_ids);
       assert.equal(course.title, entry.title);
+      assert.equal(course.caseKind, entry.identity_label);
+      assert.ok(course.concepts.some(id => outcomeConcepts.includes(id)), course.id);
       assert.ok(course.concepts.length && course.concepts.every(id => Object.hasOwn(concepts, id)));
       assert.ok((course.after ?? []).every(id => seen.has(id)));
       seen.add(course.id);
@@ -33,6 +37,9 @@ test("migrated classrooms use the progressive route and legacy records retain th
   assert.equal(studentOrigin("http://localhost:8776/"), "http://localhost:8776");
   assert.equal(studentOrigin("javascript:alert(0)"), origin);
   assert.equal(studentOrigin("http://user:secret@localhost:8776"), origin);
+  assert.equal(studentOrigin(undefined, new URL("http://localhost:8776/classroom/?lesson=svb_run")), "http://localhost:8776");
+  assert.equal(studentOrigin("http://localhost:8776", new URL("http://localhost:9900/classroom/")), "http://localhost:8776");
+  assert.equal(studentOrigin(undefined, new URL("http://localhost:9900/")), origin);
   assert.deepEqual(published.filter(hasClassroom), published);
   assert.ok(Object.keys(classrooms).includes("demo"));
   assert.equal(classroomHref("svb_run", origin), "?lesson=svb_run");

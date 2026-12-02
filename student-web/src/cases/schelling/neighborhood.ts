@@ -1,4 +1,5 @@
-import type { Grid } from "../../lesson-types";
+import { neighborhoodScope } from "../../../../cases/schelling_segregation/neighborhood-evidence";
+import type { Event, Grid } from "../../lesson-types";
 
 export type Counts = [same: number, total: number];
 export type LocalCell = { index: number | null; actor: string | null; center: boolean };
@@ -30,4 +31,16 @@ export function satisfied([same, total]: Counts, threshold: number) {
 
 export function coordinates(cell: number, size: number) {
   return `第 ${Math.floor(cell / size) + 1} 行第 ${cell % size + 1} 列`;
+}
+
+export function eventSummary(event: {
+  event_type: string; summary?: string; actors?: string[]; before?: unknown; after?: unknown;
+  changed_neighbors?: Event["changed_neighbors"];
+}, caseId: string) {
+  if (caseId !== "schelling_segregation" || !["student_move", "move"].includes(event.event_type)) {
+    return event.summary ?? event.event_type;
+  }
+  const counts = Array.isArray(event.before) && Array.isArray(event.after)
+    ? `同组／已占邻居 ${event.before.join("/")} → ${event.after.join("/")}。` : "";
+  return `${event.actors?.[0] ?? "一户居民"} 搬迁。${counts}${neighborhoodScope(event.changed_neighbors)}`;
 }

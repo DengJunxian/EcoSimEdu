@@ -1,3 +1,4 @@
+import { eventSummary } from "./cases/schelling/neighborhood";
 import { useEffect, useState } from "react";
 import { catalog, selectedCourse } from "./catalog";
 import { api, eventHref, traceHref } from "./contracts";
@@ -47,7 +48,7 @@ export function EventLookup({ runId, requested }: { runId: string; requested: st
     {course && valid && !record && !error && <p role="status">读取原始事件…</p>}
     {record && <section className="market">
       <h2>事件 {record.event.seq}</h2>
-      <p>{record.event.summary ?? record.event.event_type} · 共 {record.event_count.toLocaleString("zh-CN")} 条</p>
+      <p>{eventSummary(record.event, record.case_id)} · 共 {record.event_count.toLocaleString("zh-CN")} 条</p>
       <nav className="toolbar" aria-label="事件浏览">
         {seq > 0 && <a href={eventHref(record.case_id, runId, seq - 1)}>上一条事件</a>}
         {seq + 1 < record.event_count && <a href={eventHref(record.case_id, runId, seq + 1)}>下一条事件</a>}
